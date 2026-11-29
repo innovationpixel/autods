@@ -81,8 +81,13 @@ function ProductEditorModal({
               <LuPencil />
             </span>
             <div>
-              <h2>Edit Product</h2>
-              <p>Update listing details. Changes sync to eBay when the product is live.</p>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <h2>Edit Product</h2>
+                <span className={`status-badge status-badge--${product.status === "active" ? "active" : "draft"}`}>
+                  {product.status === "active" ? "Live on eBay" : "Draft"}
+                </span>
+              </div>
+              <p>Update listing details. Changes sync to eBay automatically when the product is live.</p>
             </div>
           </div>
           <button type="button" className="product-editor-modal__close" aria-label="Close" onClick={onClose}>

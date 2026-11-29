@@ -62,7 +62,15 @@ export function useImageTemplateForm(initial = {}) {
 
   const removeInputImage = (id) => {
     setInputImages((prev) => prev.filter((image) => image.id !== id));
-    setReferenceImageIds((prev) => prev.map((refId) => (refId === id ? null : refId)));
+    setReferenceImageIds((prev) =>
+      prev.map((refVal) =>
+        Array.isArray(refVal)
+          ? refVal.filter((x) => x !== id)
+          : refVal === id
+          ? null
+          : refVal
+      )
+    );
   };
 
   const handleLogoChange = (event) => {
@@ -106,9 +114,11 @@ export function useImageTemplateForm(initial = {}) {
     setPrompts((prev) => prev.map((prompt, i) => (i === index ? value : prompt)));
   };
 
-  const handleReferenceImageChange = (index, imageId) => {
+  const handleReferenceImageChange = (index, imageId, closePicker = false) => {
     setReferenceImageIds((prev) => prev.map((refId, i) => (i === index ? imageId : refId)));
-    setOpenRefPicker(null);
+    if (closePicker) {
+      setOpenRefPicker(null);
+    }
   };
 
   const addPromptRow = () => {

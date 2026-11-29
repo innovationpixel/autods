@@ -31,6 +31,9 @@ function mapCuratedItemToCard(item) {
     shippingTag: "AliExpress",
     listingUrl: item.listing_url,
     marketplace: "aliexpress",
+    rating: item.rating ?? null,
+    reviews: item.reviews_count ?? item.review_count ?? item.reviews ?? null,
+    reviewsCount: item.reviews_count ?? item.review_count ?? item.reviews ?? null,
   };
 }
 

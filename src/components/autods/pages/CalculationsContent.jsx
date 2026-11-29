@@ -69,7 +69,9 @@ const ebayStatusIcons = {
 };
 
 const summaryCards = [
+  { key: "sellPrice", label: "Total Sales", tone: "mint", icon: LuChartLine },
   { key: "cost", label: "Total Cost", tone: "peach", icon: LuWalletCards },
+  { key: "tax", label: "Total Tax", tone: "amber", icon: LuWalletCards },
   { key: "shipping", label: "Total Shipping", tone: "amber", icon: LuTruck },
   { key: "earn", label: "Total Earn", tone: "mint", icon: LuChartLine },
   { key: "profit", label: "Total Profit", tone: "green", icon: LuBadgeCheck },
@@ -509,8 +511,8 @@ function CalculationsContent({
   };
 
   const calculationRows = useMemo(
-    () => orders.map((order) => mapApiOrderToCalculationRow(order)),
-    [orders],
+    () => orders.map((order) => mapApiOrderToCalculationRow(order, activeCurrencySymbol)),
+    [orders, activeCurrencySymbol],
   );
 
   const visibleColumns = useMemo(
@@ -594,6 +596,12 @@ function CalculationsContent({
       if (sortBy === "total" || sortBy === "earn") {
         leftVal = left.earn;
         rightVal = right.earn;
+      } else if (sortBy === "sellPrice") {
+        leftVal = left.sellPrice;
+        rightVal = right.sellPrice;
+      } else if (sortBy === "afterTaxEbay") {
+        leftVal = left.afterTaxEbay;
+        rightVal = right.afterTaxEbay;
       } else if (sortBy === "orderDate") {
         leftVal = left.date;
         rightVal = right.date;
@@ -771,6 +779,7 @@ function CalculationsContent({
         return "calculations-table__money calculations-table__money--roi";
       case "aliexpressOrderId":
         return "calculations-table__mono";
+      case "sellPrice":
       case "qty":
       case "tax":
       case "afterTaxEbay":
@@ -787,6 +796,7 @@ function CalculationsContent({
     switch (columnId) {
       case "qty":
         return pageTotals.qty;
+      case "sellPrice":
       case "cost":
       case "tax":
       case "afterTaxEbay":
@@ -1067,6 +1077,7 @@ function CalculationsContent({
           </button>
         );
       }
+      case "sellPrice":
       case "tax":
       case "afterTaxEbay":
       case "earn":

@@ -1,5 +1,4 @@
 import { LuChevronDown, LuLoader, LuX } from "react-icons/lu";
-import EbayOAuthSetupBanner from "./EbayOAuthSetupBanner";
 
 export const EBAY_MARKETPLACES = [
   { value: "EBAY_US", label: "United States — ebay.com" },
@@ -21,14 +20,18 @@ function ConnectEbayModal({
   onSiteChange,
   storesLimit = 1,
   storesCount = 0,
+  linkedStoresCount = 0,
+  linkedStores = [],
   quotaBreached = false,
+  canConnectNew = true,
   onUpgrade,
 }) {
   if (!open) {
     return null;
   }
 
-  const isLimitReached = Boolean(quotaBreached || (storesLimit > 0 && storesCount >= storesLimit));
+  const isLimitReached = Boolean(storesLimit > 0 && storesCount >= storesLimit);
+  const isSlotBound = !isLimitReached && linkedStoresCount >= storesLimit && linkedStoresCount > 0;
 
   return (
     <div className="connect-ebay-modal-layer" role="presentation">
@@ -80,7 +83,27 @@ function ConnectEbayModal({
             </span>
           </div>
         ) : (
-          <EbayOAuthSetupBanner onContinue={onConnect} />
+          <>
+            {isSlotBound ? (
+              <div style={{
+                background: "#eff6ff",
+                border: "1px solid #bfdbfe",
+                borderRadius: 8,
+                padding: "11px 14px",
+                marginBottom: 14,
+                color: "#1e40af",
+                fontSize: 12.5,
+                lineHeight: 1.45,
+              }}>
+                <strong style={{ display: "block", marginBottom: 2, color: "#1e3a8a" }}>
+                  Store Quota Registered
+                </strong>
+                <span>
+                  Your plan quota ({storesLimit} store) is registered to your previously linked eBay account{linkedStores.length > 0 && linkedStores[0]?.ebay_username ? ` (${linkedStores[0].ebay_username})` : ""}. Reconnecting that account is allowed. Connecting a different eBay store requires upgrading your plan.
+                </span>
+              </div>
+            ) : null}
+          </>
         )}
 
         <label className="connect-ebay-modal__field">

@@ -57,13 +57,13 @@ import {
   saveVisibleProductColumnIds,
 } from "../productColumns";
 import ProductItemIdCell from "../ProductItemIdCell";
-import { compareGridValues } from "../helpers";
+import { compareGridValues, getCurrencySymbol } from "../helpers";
 import GridSortHeader from "../GridSortHeader";
 
 function formatMoney(value, currency = "USD") {
   const amount = Number(value ?? 0);
-  const symbol = currency === "GBP" ? "£" : "$";
-  return `${symbol}${amount.toFixed(2)}`;
+  const symbol = getCurrencySymbol(currency);
+  return amount < 0 ? `-${symbol}${Math.abs(amount).toFixed(2)}` : `${symbol}${amount.toFixed(2)}`;
 }
 
 function platformLabel(platform) {
@@ -178,13 +178,14 @@ function mapListingRow(item) {
   const itemSell = item.ebay_item_id ?? "—";
   const listingSku = item.sku ?? "—";
   const itemBuyUrl = buildSourceProductUrl(item.source_platform, item.source_product_id, item.source_url);
-  const itemSellUrl = buildEbayListingProductUrl(item);
+  const itemSellUrl = buildEbayListingProductUrl(item, item.connection);
   const asin = item.source_platform === "amazon" ? item.source_product_id : "—";
   const timeLeftDisplay = resolveTimeLeft(item);
   const timeLeftDays = parseInt(timeLeftDisplay, 10) || 0;
 
   return {
     ...item,
+    listing_url: itemSellUrl || item.listing_url,
     available,
     sold,
     onHold,
@@ -210,7 +211,7 @@ function mapListingRow(item) {
   };
 }
 
-function ProductsContent({ searchQuery, selectedConnectionId = undefined }) {
+function ProductsContent({ searchQuery, selectedConnectionId = undefined, activeCurrencySymbol = "$" }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -239,6 +240,9 @@ function ProductsContent({ searchQuery, selectedConnectionId = undefined }) {
   const [editingStockId, setEditingStockId] = useState("");
   const [stockDraft, setStockDraft] = useState("");
   const [savingStockId, setSavingStockId] = useState("");
+  const [editingPriceItem, setEditingPriceItem] = useState(null);
+  const [priceDraft, setPriceDraft] = useState("");
+  const [savingPriceId, setSavingPriceId] = useState("");
   const [editingVariantStockItem, setEditingVariantStockItem] = useState(null);
   const [variantStockForm, setVariantStockForm] = useState(null);
   const [savingVariantStock, setSavingVariantStock] = useState(false);
@@ -276,6 +280,43 @@ function ProductsContent({ searchQuery, selectedConnectionId = undefined }) {
       setCurrentPage(1);
     }
   }, [selectedConnectionId]);
+
+  const selectedConnection = useMemo(() => {
+    const targetId = filterStore || (selectedConnectionId ? String(selectedConnectionId) : "");
+    if (!targetId || targetId === "all") return null;
+    return connections.find((c) => String(c.id) === String(targetId)) ?? null;
+  }, [connections, filterStore, selectedConnectionId]);
+
+  const effectiveCurrencySymbol = useMemo(() => {
+    if (selectedConnection) {
+      return (
+        selectedConnection.currency_symbol ||
+        getCurrencySymbol(selectedConnection.currency || selectedConnection.site_id) ||
+        activeCurrencySymbol ||
+        "$"
+      );
+    }
+    return activeCurrencySymbol || "$";
+  }, [selectedConnection, activeCurrencySymbol]);
+
+  const resolveItemCurrency = useCallback((item) => {
+    const targetId = filterStore || (selectedConnectionId ? String(selectedConnectionId) : "");
+    if (targetId && targetId !== "all") {
+      return effectiveCurrencySymbol;
+    }
+
+    const conn = item.connection || connections.find((c) => String(c.id) === String(item.ebay_connection_id));
+    if (conn) {
+      const sym = conn.currency_symbol || getCurrencySymbol(conn.currency || conn.site_id);
+      if (sym) return sym;
+    }
+
+    if (item.currency && item.currency !== "USD") {
+      return getCurrencySymbol(item.currency);
+    }
+
+    return effectiveCurrencySymbol || "$";
+  }, [filterStore, selectedConnectionId, effectiveCurrencySymbol, connections]);
 
   const visibleColumns = useMemo(
     () => resolveVisibleProductColumns(visibleColumnIds),
@@ -446,6 +487,49 @@ function ProductsContent({ searchQuery, selectedConnectionId = undefined }) {
       toast.error(err.response?.data?.error ?? "Could not update stock quantity.");
     } finally {
       setSavingStockId("");
+    }
+  };
+
+  const startEditPrice = (item) => {
+    const formState = buildDraftFormState(item);
+    setOpenMenuId("");
+    if (Array.isArray(formState.variants) && formState.variants.length > 1) {
+      setEditorProduct(item);
+      setEditorForm(formState);
+      setEditorTab("variants");
+      return;
+    }
+    setEditingPriceItem(item);
+    setPriceDraft(item.price != null ? String(item.price) : "");
+  };
+
+  const cancelEditPrice = () => {
+    setEditingPriceItem(null);
+    setPriceDraft("");
+    setSavingPriceId("");
+  };
+
+  const saveSellPrice = async () => {
+    if (!editingPriceItem) return;
+    const priceNum = parseFloat(priceDraft);
+    if (!Number.isFinite(priceNum) || priceNum <= 0) {
+      toast.error("Please enter a valid selling price greater than 0.");
+      return;
+    }
+    setSavingPriceId(String(editingPriceItem.id));
+    try {
+      const res = await updateProduct(editingPriceItem.id, { price: priceNum });
+      if (res.data?.synced === false) {
+        toast.warn(res.data?.message ?? res.data?.ebay_error ?? "Saved locally, but eBay sync failed.");
+      } else {
+        toast.success(res.data?.message ?? "Price updated and synced to store.");
+      }
+      cancelEditPrice();
+      loadListings();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Failed to update selling price."));
+    } finally {
+      setSavingPriceId("");
     }
   };
 
@@ -887,9 +971,9 @@ function ProductsContent({ searchQuery, selectedConnectionId = undefined }) {
       } else {
         let msg = "Price & stock verified with supplier.";
         if (result?.price_changed && result?.stock_changed) {
-          msg = `Price & stock updated! Price: $${result.details?.price?.new_price}, Qty: ${result.details?.stock?.new_quantity}`;
+          msg = `Price & stock updated! Price: ${effectiveCurrencySymbol}${result.details?.price?.new_price}, Qty: ${result.details?.stock?.new_quantity}`;
         } else if (result?.price_changed) {
-          msg = `Price updated to $${result.details?.price?.new_price}`;
+          msg = `Price updated to ${effectiveCurrencySymbol}${result.details?.price?.new_price}`;
         } else if (result?.stock_changed) {
           msg = `Stock quantity updated to ${result.details?.stock?.new_quantity}`;
         }
@@ -973,10 +1057,27 @@ function ProductsContent({ searchQuery, selectedConnectionId = undefined }) {
     switch (columnId) {
       case "actions": {
         const isMenuOpen = openMenuId === item.id;
+        const openEbayUrl = item.itemSellUrl || buildEbayListingProductUrl(item, item.connection);
         return (
           <div className={`products-row-actions ${isMenuOpen ? "is-open" : ""}`} onClick={(e) => e.stopPropagation()}>
-            {item.listing_url ? (
-              <a href={item.listing_url} target="_blank" rel="noopener noreferrer" className="orders-row-actions__icon" aria-label="View on eBay" title="View on eBay">
+            <button
+              type="button"
+              className="orders-row-actions__icon"
+              onClick={() => openProductEditor(item)}
+              aria-label="Edit product"
+              title="Edit product"
+            >
+              <LuPencil />
+            </button>
+            {openEbayUrl ? (
+              <a
+                href={openEbayUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="orders-row-actions__icon"
+                aria-label="Open product on eBay"
+                title="Open product on eBay"
+              >
                 <LuExternalLink />
               </a>
             ) : null}
@@ -991,6 +1092,18 @@ function ProductsContent({ searchQuery, selectedConnectionId = undefined }) {
 
             {isMenuOpen ? (
               <div className={`products-actions-menu ${isBottomRow ? "products-actions-menu--up" : ""}`}>
+                {openEbayUrl ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      window.open(openEbayUrl, "_blank", "noopener,noreferrer");
+                      setOpenMenuId("");
+                    }}
+                  >
+                    <LuExternalLink />
+                    <span>Open Product on eBay</span>
+                  </button>
+                ) : null}
                 <button type="button" onClick={() => { openProductEditor(item); setOpenMenuId(""); }}>
                   <LuPencil />
                   <span>Edit Product</span>
@@ -1039,16 +1152,44 @@ function ProductsContent({ searchQuery, selectedConnectionId = undefined }) {
         return (
           <div className="products-item">
             {imageUrl ? (
-              <div className="products-item__thumb">
+              <button
+                type="button"
+                className="products-item__thumb"
+                onClick={() => openProductEditor(item)}
+                title="Click to edit product"
+                style={{ cursor: "pointer", border: "none", background: "none", padding: 0 }}
+              >
                 <img src={imageUrl} alt={item.title} referrerPolicy="no-referrer" />
-              </div>
+              </button>
             ) : (
-              <div className="products-item__thumb products-item__thumb--empty">
+              <button
+                type="button"
+                className="products-item__thumb products-item__thumb--empty"
+                onClick={() => openProductEditor(item)}
+                title="Click to edit product"
+                style={{ cursor: "pointer", border: "none", background: "none", padding: 0 }}
+              >
                 <LuStore />
-              </div>
+              </button>
             )}
             <div className="products-item__copy">
-              <h3 title={item.title}>{item.title}</h3>
+              <button
+                type="button"
+                className="products-item__title-btn"
+                onClick={() => openProductEditor(item)}
+                title="Click to edit product"
+                style={{
+                  textAlign: "left",
+                  background: "none",
+                  border: "none",
+                  padding: 0,
+                  cursor: "pointer",
+                  color: "inherit",
+                  font: "inherit",
+                }}
+              >
+                <h3 title={item.title} style={{ margin: 0 }}>{item.title}</h3>
+              </button>
               {publishingIds.includes(item.id) ? (
                 <div className="products-item__processing" role="status">
                   <LuLoader className="spin-icon" />
@@ -1086,13 +1227,25 @@ function ProductsContent({ searchQuery, selectedConnectionId = undefined }) {
               <div>
                 <span className="orders-paired-values__type orders-paired-values__type--buy">BUY</span>
                 <span className="orders-paired-values__platform">{platformLabel(item.source_platform)}</span>
-                <strong>{formatMoney(item.buy_price, item.currency)}</strong>
+                <strong>{formatMoney(item.buy_price, resolveItemCurrency(item))}</strong>
               </div>
             ) : null}
-            <div>
-              <span className="orders-paired-values__type orders-paired-values__type--sell">SELL</span>
-              <span className="orders-paired-values__platform">ebay</span>
-              <strong>{formatMoney(item.price, item.currency)}</strong>
+            <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+              <div>
+                <span className="orders-paired-values__type orders-paired-values__type--sell">SELL</span>
+                <span className="orders-paired-values__platform">ebay</span>
+                <strong>{formatMoney(item.price, resolveItemCurrency(item))}</strong>
+              </div>
+              <button
+                type="button"
+                className="products-source-cell__edit"
+                onClick={() => startEditPrice(item)}
+                title="Edit selling price"
+                aria-label="Edit selling price"
+                style={{ marginLeft: 4 }}
+              >
+                <LuPencil />
+              </button>
             </div>
           </div>
         );
@@ -1686,6 +1839,22 @@ function ProductsContent({ searchQuery, selectedConnectionId = undefined }) {
         onClose={cancelEditStock}
         saving={savingStockId === editingStockId}
         placeholder="0"
+      />
+
+      <QuickEditModal
+        open={Boolean(editingPriceItem)}
+        title="Update Selling Price"
+        description="Update selling price. Changes sync to eBay automatically."
+        label="Selling price"
+        type="number"
+        min="0.01"
+        step="0.01"
+        value={priceDraft}
+        onChange={setPriceDraft}
+        onSave={saveSellPrice}
+        onClose={cancelEditPrice}
+        saving={Boolean(editingPriceItem) && savingPriceId === String(editingPriceItem.id)}
+        placeholder="0.00"
       />
 
       <VariantStockModal

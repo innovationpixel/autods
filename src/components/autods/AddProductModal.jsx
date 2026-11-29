@@ -13,7 +13,7 @@ import {
   importWarehouses,
   multipleProductsTabs,
 } from "./constants";
-import { importSupplierHint } from "../../utils/detectImportSupplier";
+import { applyDetectedImportSupplier, importSupplierHint } from "../../utils/detectImportSupplier";
 
 // "App in-build marketplace" is auto-tagged when a product is imported from the
 // in-app browse grid — it isn't something a user pastes a URL against manually.
@@ -64,6 +64,23 @@ function AddProductModal({
   onUpgradePlan,
 }) {
   const csvFileInputRef = useRef(null);
+
+  const handleSingleUrlChange = (value) => {
+    onAddProductUrlChange?.(value);
+    applyDetectedImportSupplier(value, {
+      onSupplierChange: onImportSupplierChange,
+      onWarehouseChange: onImportWarehouseChange,
+    });
+  };
+
+  const handleMultipleUrlsChange = (value) => {
+    onMultipleProductsUrlsChange?.(value);
+    const firstLine = (value ?? "").split(/[\r\n]+/).map((line) => line.trim()).find(Boolean) ?? "";
+    applyDetectedImportSupplier(firstLine, {
+      onSupplierChange: onImportSupplierChange,
+      onWarehouseChange: onImportWarehouseChange,
+    });
+  };
 
   if (!open) return null;
 
@@ -164,7 +181,13 @@ function AddProductModal({
                   <textarea
                     rows={6}
                     value={multipleProductsUrls}
-                    onChange={(event) => onMultipleProductsUrlsChange(event.target.value)}
+                    onChange={(event) => handleMultipleUrlsChange(event.target.value)}
+                    onPaste={(event) => {
+                      const pasted = event.clipboardData?.getData("text");
+                      if (pasted) {
+                        handleMultipleUrlsChange(pasted);
+                      }
+                    }}
                     placeholder={supplierHint}
                   />
                 </label>
@@ -282,7 +305,13 @@ function AddProductModal({
               <input
                 type="text"
                 value={addProductUrl}
-                onChange={(event) => onAddProductUrlChange(event.target.value)}
+                onChange={(event) => handleSingleUrlChange(event.target.value)}
+                onPaste={(event) => {
+                  const pasted = event.clipboardData?.getData("text");
+                  if (pasted) {
+                    handleSingleUrlChange(pasted);
+                  }
+                }}
                 placeholder={supplierHint}
               />
             </label>

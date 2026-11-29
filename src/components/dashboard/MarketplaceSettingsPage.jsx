@@ -49,9 +49,8 @@ import { FaAmazon, FaShopify, FaWix, FaWordpress } from "react-icons/fa6";
 import { fetchEbayStatus, disconnectEbayAction, syncEbayListingsAction, setEbayPrimaryAction } from "../../store/actions/EbayActions";
 import ConnectEbayModal, { EBAY_MARKETPLACES } from "../autods/ConnectEbayModal";
 import { updateProfileAction } from "../../store/actions/AuthActions";
-import { getEbayAuthUrl, completeEbayOAuth } from "../../services/EbayService";
+import { getEbayAuthUrl, completeEbayOAuth, syncShipFromFromEbay } from "../../services/EbayService";
 import { parseEbayOAuthUrl } from "../../utils/ebayOAuth";
-import EbayOAuthSetupBanner from "../autods/EbayOAuthSetupBanner";
 import ShipFromSetupNotice from "../autods/ShipFromSetupNotice";
 import ConfirmModal from "../autods/ConfirmModal";
 import {
@@ -64,6 +63,9 @@ import {
   selectEbaySyncingIds,
   selectEbayStoresLimit,
   selectEbayStoresCount,
+  selectEbayLinkedStoresCount,
+  selectEbayLinkedStores,
+  selectEbayCanConnectNew,
   selectEbayQuotaBreached,
 } from "../../store/selectors/EbaySelectors";
 import { selectUser } from "../../store/selectors/AuthSelectors";
@@ -717,6 +719,9 @@ export default function MarketplaceSettingsPage() {
   const ebayConnections        = useSelector(selectEbayConnections);
   const ebayStoresLimit        = useSelector(selectEbayStoresLimit);
   const ebayStoresCount        = useSelector(selectEbayStoresCount);
+  const ebayLinkedStoresCount  = useSelector(selectEbayLinkedStoresCount);
+  const ebayLinkedStores       = useSelector(selectEbayLinkedStores);
+  const ebayCanConnectNew      = useSelector(selectEbayCanConnectNew);
   const ebayQuotaBreached      = useSelector(selectEbayQuotaBreached);
   const ebayConnectionsLoading = useSelector(selectEbayConnectionsLoading);
   const ebaySyncingIds         = useSelector(selectEbaySyncingIds);
@@ -796,6 +801,7 @@ export default function MarketplaceSettingsPage() {
   const [cancelAddonTarget, setCancelAddonTarget] = useState(null);
   const [cancelingAddon, setCancelingAddon] = useState(false);
   const [confirmingAddonReturn, setConfirmingAddonReturn] = useState(false);
+  const [syncingShipFrom, setSyncingShipFrom] = useState(false);
   const addonConfirmHandledRef = useRef("");
 
   // Platform Add-ons Pricing from Super Admin Settings
@@ -1584,7 +1590,6 @@ export default function MarketplaceSettingsPage() {
     <div className="marketplace-settings__store-settings card-wrapper">
 
       {/* ── eBay section ─────────────────────────────────────────────────────── */}
-      <EbayOAuthSetupBanner onContinue={startEbayOAuthFlow} show={ebayConnections.length === 0} />
       {ebayConnections.length > 0 ? <ShipFromSetupNotice settings={accountSettings} /> : null}
       <div className="marketplace-settings__store-settings-header">
         <div className="marketplace-settings__ebay-header">
@@ -1872,6 +1877,64 @@ export default function MarketplaceSettingsPage() {
       state: nextLocation.state ?? "",
       itemCountry: nextLocation.country,
     });
+  };
+
+  const handleSyncShipFromEbay = async () => {
+    if (!ebayConnections.length) {
+      toast.error("Please connect an eBay store first.");
+      return;
+    }
+
+    setSyncingShipFrom(true);
+    try {
+      const targetId = primaryEbayConnection?.id ?? ebayConnections[0]?.id ?? null;
+      const response = await syncShipFromFromEbay(targetId);
+      const data = response?.data;
+
+      if (data?.success && data?.address) {
+        const addr = data.address;
+        const newCountry = addr.country || currentSettings.lister.itemCountry || "US";
+        const newCity = addr.city || "";
+        const newState = addr.state || "";
+        const newZipcode = addr.postal_code || addr.zipcode || "";
+
+        patchSection("lister", {
+          itemCountry: newCountry,
+          city: newCity,
+          state: newState,
+          zipcode: newZipcode,
+        });
+
+        if (data.settings) {
+          setAccountSettings(data.settings);
+          setSuppliers((prev) =>
+            prev.map((supplier) => ({
+              ...supplier,
+              settings: {
+                ...supplier.settings,
+                lister: {
+                  ...supplier.settings.lister,
+                  itemCountry: mapStoredCountry(newCountry),
+                  zipcode: newZipcode,
+                  city: newCity,
+                  state: newState,
+                },
+              },
+            }))
+          );
+        }
+
+        const locationStr = [newCity, newState, newZipcode].filter(Boolean).join(", ");
+        toast.success(`Ship-from address fetched from eBay: ${locationStr}`);
+      } else {
+        toast.info(data?.message || "No address found on eBay.");
+      }
+    } catch (err) {
+      const msg = err.response?.data?.message || err.response?.data?.error || err.message || "Failed to fetch address from eBay.";
+      toast.error(msg);
+    } finally {
+      setSyncingShipFrom(false);
+    }
   };
 
   const addItemSpecific = () => {
@@ -2178,6 +2241,46 @@ export default function MarketplaceSettingsPage() {
         <p style={{ margin: "0 0 12px", color: "#6b7280", fontSize: 13 }}>
           Ship-from address is saved per your account and sent to eBay when publishing (country must match your eBay marketplace, e.g. US zip for ebay.com).
         </p>
+
+        {ebayConnections.length > 0 && (
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: 16,
+              padding: "10px 14px",
+              background: "#f0fdf4",
+              border: "1px solid #bbf7d0",
+              borderRadius: 8,
+              fontSize: 13,
+              color: "#166534",
+            }}
+          >
+            <span>
+              <strong>eBay Ship-from Address:</strong> Auto-synced from your eBay account. If you changed your address on eBay, click to re-sync.
+            </span>
+            <button
+              type="button"
+              className="marketplace-settings__btn marketplace-settings__btn--secondary"
+              onClick={handleSyncShipFromEbay}
+              disabled={syncingShipFrom}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                fontSize: 12,
+                padding: "6px 12px",
+                whiteSpace: "nowrap",
+                marginLeft: 12,
+              }}
+            >
+              <LuRefreshCcw className={syncingShipFrom ? "spin-icon" : ""} />
+              {syncingShipFrom ? "Fetching from eBay..." : "Sync from eBay"}
+            </button>
+          </div>
+        )}
+
         <div className="marketplace-settings__grid marketplace-settings__grid--2">
           <SettingsField label="Default Product Quantity" help className="marketplace-settings__field--full">
             <SettingsInput
@@ -2221,10 +2324,24 @@ export default function MarketplaceSettingsPage() {
                 type="button"
                 className="marketplace-settings__icon-btn"
                 onClick={rotateZipcode}
+                title="Rotate sample zipcode"
                 aria-label="Rotate zipcode"
               >
                 <LuRefreshCcw />
               </button>
+              {ebayConnections.length > 0 && (
+                <button
+                  type="button"
+                  className="marketplace-settings__icon-btn"
+                  onClick={handleSyncShipFromEbay}
+                  disabled={syncingShipFrom}
+                  title="Fetch ship-from address directly from connected eBay store"
+                  aria-label="Fetch from eBay"
+                  style={{ color: "#2563eb" }}
+                >
+                  <LuRefreshCcw className={syncingShipFrom ? "spin-icon" : ""} />
+                </button>
+              )}
               <span className="marketplace-settings__location-chip">
                 <LuMapPin />
                 <span>{currentSettings.lister.city}</span>
@@ -5645,7 +5762,10 @@ export default function MarketplaceSettingsPage() {
         onSiteChange={setEbaySiteId}
         storesLimit={ebayStoresLimit}
         storesCount={ebayStoresCount}
+        linkedStoresCount={ebayLinkedStoresCount}
+        linkedStores={ebayLinkedStores}
         quotaBreached={ebayQuotaBreached}
+        canConnectNew={ebayCanConnectNew}
         onUpgrade={() => {
           setConnectEbayModalOpen(false);
           setActivePrimaryTab("Plans & Add-ons");

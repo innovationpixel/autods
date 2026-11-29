@@ -28,8 +28,10 @@ import {
   syncReturnsDisputes,
 } from "../../../services/ReturnDisputeService";
 import { triggerNotificationsRefresh } from "../../../services/NotificationService";
+import { buildEbayListingProductUrl } from "../helpers";
 import { toast } from "../../../utils/toast";
 import { getApiErrorMessage } from "../../../utils/apiErrors";
+import { getCurrencySymbol } from "../helpers";
 import "../../../assets/css/returns-disputes.css";
 
 const PAGE_SIZE_OPTIONS = [20, 40, 60, 120, 240];
@@ -38,15 +40,12 @@ function formatCurrency(amount, currency = "USD") {
   if (amount === null || amount === undefined || amount === "") return "—";
   const num = Number(amount);
   if (Number.isNaN(num)) return String(amount);
-  try {
-    return new Intl.NumberFormat(undefined, {
-      style: "currency",
-      currency: currency || "USD",
-      minimumFractionDigits: 2,
-    }).format(num);
-  } catch {
-    return `$${num.toFixed(2)}`;
-  }
+  const sym = getCurrencySymbol(currency);
+  const formatted = Math.abs(num).toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return num < 0 ? `-${sym}${formatted}` : `${sym}${formatted}`;
 }
 
 function formatDate(dateStr) {
@@ -112,7 +111,11 @@ function _getEbayResolutionUrl(item) {
   return "https://www.ebay.com/sh/ord";
 }
 
-export default function ReturnsDisputesContent({ searchQuery = "", selectedConnectionId = undefined }) {
+export default function ReturnsDisputesContent({
+  searchQuery = "",
+  selectedConnectionId = undefined,
+  activeCurrencySymbol = "$",
+}) {
   const ebayConnections = useSelector(selectEbayConnections) || [];
 
   const [items, setItems] = useState([]);
@@ -615,7 +618,11 @@ export default function ReturnsDisputesContent({ searchQuery = "", selectedConne
                             <div className="rd-item-submeta">
                               {item.item_id && (
                                 <a
-                                  href={`https://www.ebay.com/itm/${item.item_id}`}
+                                  href={buildEbayListingProductUrl({
+                                    ebay_item_id: item.item_id,
+                                    currency: item.currency,
+                                    site_id: item.site_id,
+                                  }, item.connection)}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="rd-link-pill"
@@ -908,7 +915,11 @@ export default function ReturnsDisputesContent({ searchQuery = "", selectedConne
                   <div style={{ display: "flex", gap: "12px", fontSize: "12.5px" }}>
                     {selectedDetailItem.item_id && (
                       <a
-                        href={`https://www.ebay.com/itm/${selectedDetailItem.item_id}`}
+                        href={buildEbayListingProductUrl({
+                          ebay_item_id: selectedDetailItem.item_id,
+                          currency: selectedDetailItem.currency,
+                          site_id: selectedDetailItem.site_id,
+                        }, selectedDetailItem.connection)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="rd-link-pill"

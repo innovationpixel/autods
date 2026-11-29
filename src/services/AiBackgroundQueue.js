@@ -159,6 +159,22 @@ class AiBackgroundQueueManager {
           }
         });
 
+        // If template prompt references previous generated outputs (chained generation), include them
+        const chainedSources = template.prompts?.[i]?.reference_sources || [];
+        const chainedOutputUrls = [];
+        chainedSources.forEach((src) => {
+          if (typeof src === "string" && src.startsWith("output-")) {
+            const k = parseInt(src.replace("output-", ""), 10);
+            const prevImgUrl = generatedImages[k]?.image_url || this.activeTask?.completedImages?.[k]?.image_url;
+            if (prevImgUrl && !chainedOutputUrls.includes(prevImgUrl)) {
+              chainedOutputUrls.push(prevImgUrl);
+            }
+          }
+        });
+        chainedOutputUrls.forEach((url) => {
+          formData.append("image_urls[]", url);
+        });
+
         const firstRef = orderedRefs[0] ?? null;
         if (firstRef?.file instanceof File || firstRef?.file instanceof Blob) {
           formData.append("image", firstRef.file);

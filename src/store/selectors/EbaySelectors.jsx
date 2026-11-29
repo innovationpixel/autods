@@ -4,6 +4,9 @@ export const selectEbayConnectionsLoading = (state) => state.ebay.connectionsLoa
 export const selectEbayConnected         = (state) => state.ebay.connections.length > 0;
 export const selectEbayStoresLimit       = (state) => state.ebay.storesLimit ?? 1;
 export const selectEbayStoresCount       = (state) => state.ebay.storesCount ?? (state.ebay.connections?.length || 0);
+export const selectEbayLinkedStoresCount = (state) => state.ebay.linkedStoresCount ?? state.ebay.storesCount ?? (state.ebay.connections?.length || 0);
+export const selectEbayLinkedStores      = (state) => state.ebay.linkedStores ?? [];
+export const selectEbayCanConnectNew     = (state) => state.ebay.canConnectNew !== undefined ? Boolean(state.ebay.canConnectNew) : true;
 export const selectEbayQuotaBreached     = (state) => Boolean(state.ebay.quotaBreached);
 export const selectEbayPrimaryConnection = (state) =>
     state.ebay.connections.find((c) => c.is_primary) ?? state.ebay.connections[0] ?? null;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector, useStore } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "../../../utils/toast";
@@ -47,7 +47,7 @@ import {
   scheduleProducts,
   getImportHistory,
 } from "../../../services/ProductService";
-import { buildPaginationItems, formatCalculationAmount, formatDisplayDateTime, getListingImageUrl } from "../helpers";
+import { buildPaginationItems, formatCalculationAmount, formatDisplayDateTime, getCurrencySymbol, getListingImageUrl } from "../helpers";
 import {
   buildDraftFormState,
   serializeDraftFormForApi,
@@ -89,6 +89,7 @@ function DraftsContent({
   importBatchProgress: propBatchProgress,
   onDismissImportBatch: propDismissBatch,
   selectedConnectionId = undefined,
+  activeCurrencySymbol = "$",
 }) {
   const dispatch = useDispatch();
   const store = useStore();
@@ -144,6 +145,43 @@ function DraftsContent({
       setCurrentPage(1);
     }
   }, [selectedConnectionId]);
+
+  const selectedConnection = useMemo(() => {
+    const targetId = filterStore || (selectedConnectionId ? String(selectedConnectionId) : "");
+    if (!targetId || targetId === "all") return null;
+    return connections.find((c) => String(c.id) === String(targetId)) ?? null;
+  }, [connections, filterStore, selectedConnectionId]);
+
+  const effectiveCurrencySymbol = useMemo(() => {
+    if (selectedConnection) {
+      return (
+        selectedConnection.currency_symbol ||
+        getCurrencySymbol(selectedConnection.currency || selectedConnection.site_id) ||
+        activeCurrencySymbol ||
+        "$"
+      );
+    }
+    return activeCurrencySymbol || "$";
+  }, [selectedConnection, activeCurrencySymbol]);
+
+  const resolveItemCurrency = useCallback((item) => {
+    const targetId = filterStore || (selectedConnectionId ? String(selectedConnectionId) : "");
+    if (targetId && targetId !== "all") {
+      return effectiveCurrencySymbol;
+    }
+
+    const conn = item.connection || connections.find((c) => String(c.id) === String(item.ebay_connection_id));
+    if (conn) {
+      const sym = conn.currency_symbol || getCurrencySymbol(conn.currency || conn.site_id);
+      if (sym) return sym;
+    }
+
+    if (item.currency && item.currency !== "USD") {
+      return getCurrencySymbol(item.currency);
+    }
+
+    return effectiveCurrencySymbol || "$";
+  }, [filterStore, selectedConnectionId, effectiveCurrencySymbol, connections]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -1260,9 +1298,9 @@ function DraftsContent({
                     <div className="drafts-row__meta">
                       {item.source_product_id ? <span>Buy Item Id: {item.source_product_id}</span> : null}
                       {item.source_product_id ? <i aria-hidden="true" /> : null}
-                      <span>Profit: {formatCalculationAmount(item.profit, item.currency)}</span>
+                      <span>Profit: {formatCalculationAmount(item.profit, resolveItemCurrency(item))}</span>
                       <i aria-hidden="true" />
-                      <span>Price: {formatCalculationAmount(item.price, item.currency)}</span>
+                      <span>Price: {formatCalculationAmount(item.price, resolveItemCurrency(item))}</span>
                       <i aria-hidden="true" />
                       <span>Status: {statusLabel}</span>
                       {item.scheduled_at ? (

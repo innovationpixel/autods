@@ -70,7 +70,8 @@ export function mapAliItemToCard(item, extra = {}) {
     currencySymbol,
     discount: item.discount || null,
     rating: item.rating ?? item.evaluate_rate ?? null,
-    reviews: item.review_count ?? item.reviews ?? null,
+    reviews: item.review_count ?? item.reviews_count ?? item.reviews ?? null,
+    reviewsCount: item.review_count ?? item.reviews_count ?? item.reviews ?? null,
     stock: item.stock ?? item.quantity ?? null,
     soldCount,
     isChoice,
@@ -431,15 +432,161 @@ export function platformLabel(platform) {
   return map[platform] ?? platform.slice(0, 3).toUpperCase();
 }
 
-export function buildEbayListingProductUrl(listing) {
-  const listingUrl = String(listing?.listing_url ?? "").trim();
-  if (/^https?:\/\//i.test(listingUrl)) {
-    return listingUrl;
+export function ebayHostForMarketplace(siteId = null, currency = null, country = null) {
+  const site = String(siteId ?? "").trim().toUpperCase();
+  const curr = String(currency ?? "").trim().toUpperCase();
+  const cntry = String(country ?? "").trim().toUpperCase();
+
+  // 1. Check Site ID / Global ID first
+  if (site === "EBAY_AU" || site === "15") {
+    return "www.ebay.com.au";
+  }
+  if (site === "EBAY_GB" || site === "EBAY_UK" || site === "3") {
+    return "www.ebay.co.uk";
+  }
+  if (site === "EBAY_DE" || site === "77") {
+    return "www.ebay.de";
+  }
+  if (site === "EBAY_FR" || site === "71") {
+    return "www.ebay.fr";
+  }
+  if (site === "EBAY_IT" || site === "101") {
+    return "www.ebay.it";
+  }
+  if (site === "EBAY_ES" || site === "186") {
+    return "www.ebay.es";
+  }
+  if (site === "EBAY_NL" || site === "146") {
+    return "www.ebay.nl";
+  }
+  if (site === "EBAY_IE" || site === "205") {
+    return "www.ebay.ie";
+  }
+  if (site === "EBAY_AT" || site === "16") {
+    return "www.ebay.at";
+  }
+  if (site === "EBAY_PL" || site === "212") {
+    return "www.ebay.pl";
+  }
+  if (site === "EBAY_CH" || site === "193") {
+    return "www.ebay.ch";
+  }
+  if (site === "EBAY_CA" || site === "EBAY_FRCA" || site === "2" || site === "210") {
+    return "www.ebay.ca";
   }
 
-  const itemId = String(listing?.ebay_item_id ?? "").trim();
+  // 2. Check Currency
+  if (curr === "AUD") {
+    return "www.ebay.com.au";
+  }
+  if (curr === "GBP") {
+    return "www.ebay.co.uk";
+  }
+  if (curr === "EUR") {
+    switch (cntry) {
+      case "FR":
+        return "www.ebay.fr";
+      case "IT":
+        return "www.ebay.it";
+      case "ES":
+        return "www.ebay.es";
+      case "NL":
+        return "www.ebay.nl";
+      case "IE":
+        return "www.ebay.ie";
+      case "AT":
+        return "www.ebay.at";
+      case "BE":
+        return "www.benl.ebay.be";
+      default:
+        return "www.ebay.de";
+    }
+  }
+  if (curr === "CAD") {
+    return "www.ebay.ca";
+  }
+
+  // 3. Check Country
+  if (cntry === "AU") {
+    return "www.ebay.com.au";
+  }
+  if (cntry === "UK" || cntry === "GB") {
+    return "www.ebay.co.uk";
+  }
+  if (cntry === "DE") {
+    return "www.ebay.de";
+  }
+  if (cntry === "FR") {
+    return "www.ebay.fr";
+  }
+  if (cntry === "IT") {
+    return "www.ebay.it";
+  }
+  if (cntry === "ES") {
+    return "www.ebay.es";
+  }
+  if (cntry === "NL") {
+    return "www.ebay.nl";
+  }
+  if (cntry === "IE") {
+    return "www.ebay.ie";
+  }
+  if (cntry === "CA") {
+    return "www.ebay.ca";
+  }
+
+  return "www.ebay.com";
+}
+
+export function buildEbayListingProductUrl(listing, fallbackContext = null) {
+  if (!listing) return null;
+
+  let itemId = String(
+    listing?.ebay_item_id ??
+    listing?.item_id ??
+    listing?.itemSell ??
+    listing?.legacyItemId ??
+    ""
+  ).trim();
+
+  const rawUrl = String(listing?.listing_url ?? "").trim();
+  if (!itemId && rawUrl) {
+    const match = rawUrl.match(/\/itm\/(\d+)/i);
+    if (match) {
+      itemId = match[1];
+    }
+  }
+
+  const siteId =
+    listing?.connection?.site_id ??
+    listing?.site_id ??
+    fallbackContext?.site_id ??
+    fallbackContext?.connection?.site_id ??
+    null;
+
+  const currency =
+    listing?.currency ??
+    listing?.connection?.currency ??
+    fallbackContext?.currency ??
+    null;
+
+  const country =
+    listing?.warehouse_country ??
+    listing?.warehouse ??
+    fallbackContext?.warehouse_country ??
+    null;
+
+  const host = ebayHostForMarketplace(siteId, currency, country);
+
   if (itemId && itemId !== "—") {
-    return `https://www.ebay.com/itm/${encodeURIComponent(itemId)}`;
+    return `https://${host}/itm/${encodeURIComponent(itemId)}`;
+  }
+
+  if (/^https?:\/\//i.test(rawUrl)) {
+    if (host !== "www.ebay.com" && rawUrl.includes("www.ebay.com/")) {
+      return rawUrl.replace("www.ebay.com", host);
+    }
+    return rawUrl;
   }
 
   return null;
@@ -796,7 +943,7 @@ function buildCalculationAddress(raw) {
     .join(", ") || "—";
 }
 
-export function mapApiOrderToCalculationRow(order) {
+export function mapApiOrderToCalculationRow(order, fallbackCurrency = "$") {
   const raw = order.raw_data ?? {};
   const lineItems = raw.lineItems ?? [];
   const firstItem = lineItems[0] ?? {};
@@ -813,26 +960,90 @@ export function mapApiOrderToCalculationRow(order) {
     ? sourceVariation.map((entry) => [entry.name, entry.value].filter(Boolean).join(": ")).join(", ")
     : "";
 
-  const earn = Number(order.sell_price ?? pricing.total?.value ?? firstItem.lineItemCost?.value ?? 0);
+  // 1. Tax extraction directly from eBay fulfillment data
+  let tax = Number(order.tax_amount ?? pricing.tax?.value ?? raw.totalTaxAmount?.value ?? 0);
+  if (!tax || tax <= 0) {
+    const lineItemsTax = lineItems.reduce((sum, item) => {
+      let itemTax = 0;
+      if (Array.isArray(item.ebayCollectAndRemitTaxes)) {
+        itemTax += item.ebayCollectAndRemitTaxes.reduce(
+          (s, t) => s + Number(t.amount?.value ?? 0),
+          0
+        );
+      }
+      if (Array.isArray(item.taxes)) {
+        itemTax += item.taxes.reduce(
+          (s, t) => s + Number(t.amount?.value ?? 0),
+          0
+        );
+      }
+      return sum + itemTax;
+    }, 0);
+    if (lineItemsTax > 0) {
+      tax = Number(lineItemsTax.toFixed(2));
+    }
+  }
+
+  const buyerTotal = Number(pricing.total?.value ?? order.sell_price ?? 0);
+  const rawSubtotal = Number(pricing.priceSubtotal?.value ?? 0);
+  const buyerDelivery = Number(
+    pricing.deliveryCost?.value ??
+    delivery.shippingCost?.value ??
+    delivery.amount?.value ??
+    0
+  );
+
+  if ((!tax || tax <= 0) && buyerTotal > 0 && rawSubtotal > 0 && buyerTotal > (rawSubtotal + buyerDelivery)) {
+    tax = Number((buyerTotal - rawSubtotal - buyerDelivery).toFixed(2));
+  }
+
+  // 2. Selling Price directly from eBay (subtotal of listed item prices)
+  const lineItemsCostSum = lineItems.reduce((sum, item) => {
+    const unitPrice = Number(item.lineItemCost?.value ?? 0);
+    const itemQty = Number(item.quantity ?? 1);
+    return sum + unitPrice * itemQty;
+  }, 0);
+
+  const sellPrice = rawSubtotal > 0
+    ? Number(rawSubtotal.toFixed(2))
+    : lineItemsCostSum > 0
+    ? Number(lineItemsCostSum.toFixed(2))
+    : buyerTotal > 0 && tax > 0
+    ? Number(Math.max(0, buyerTotal - tax - buyerDelivery).toFixed(2))
+    : buyerTotal > 0
+    ? buyerTotal
+    : 0;
+
+  // 3. Earn = Gross total from buyer
+  const earn = buyerTotal > 0 ? buyerTotal : Number((sellPrice + buyerDelivery + tax).toFixed(2));
+
+  // 4. After Tax eBay (Net revenue received from eBay after sales tax is deducted by eBay)
+  // On eBay: Net payout = Total Buyer Paid - Sales Tax (which equals sellPrice + buyerDelivery)
+  const afterTaxEbay = Number(Math.max(0, earn - tax).toFixed(2));
+
+  // 5. Costs: AliExpress / supplier buy cost, supplier shipping, handling prep
   const cost = order.buy_price != null ? Number(order.buy_price) : 0;
   const shipping =
     order.shipping_cost != null
       ? Number(order.shipping_cost)
-      : Number(delivery.shippingCost?.value ?? delivery.amount?.value ?? 0);
-  // Tax collected by eBay is never actually kept by the seller, so it comes off
-  // earnings before cost/shipping/prep the same way it would on a real payout —
-  // everything downstream (After Tax eBay, Profit, ROI) is derived from it.
-  const tax = Number(order.tax_amount ?? pricing.tax?.value ?? 0);
-  const afterTaxEbay = Number((earn - tax).toFixed(2));
+      : 0;
   const prep = Number(order.prep_cost ?? 0);
-  const profit =
-    order.profit != null ? Number(order.profit) : Number((afterTaxEbay - cost - shipping - prep).toFixed(2));
+
+  // 6. Net Profit = After Tax eBay - Cost - Shipping - Prep
+  const profit = Number((afterTaxEbay - cost - shipping - prep).toFixed(2));
   const roi = cost > 0 ? Number(((profit / cost) * 100).toFixed(1)) : 0;
   const qty = Math.max(
     lineItems.reduce((sum, item) => sum + Number(item.quantity ?? 1), 0),
     1,
   );
-  const itemSellUrl = buildEbayListingProductUrl({ ebay_item_id: order.item_sell_id ?? firstItem.legacyItemId });
+  const itemSellUrl = buildEbayListingProductUrl(
+    {
+      ...order,
+      ebay_item_id: order.item_sell_id ?? firstItem.legacyItemId,
+      currency: order.currency ?? pricing.total?.currency ?? fallbackCurrency,
+    },
+    order.connection ?? order
+  );
 
   const rawBuyTracking =
     normalizeCalculationTracking(order.buy_tracking_number) ||
@@ -893,6 +1104,7 @@ export function mapApiOrderToCalculationRow(order) {
     status: order.status,
     storeName: order.store_name ?? "eBay",
     buyer: raw.buyer?.username ?? order.buyer_name ?? "—",
+    sellPrice,
     cost,
     shipping,
     earn,
@@ -923,7 +1135,7 @@ export function mapApiOrderToCalculationRow(order) {
     tax,
     afterTaxEbay,
     prep,
-    currency: order.currency ?? raw.pricingSummary?.total?.currency ?? "USD",
+    currency: order.currency ?? raw.pricingSummary?.total?.currency ?? raw.pricingSummary?.priceSubtotal?.currency ?? fallbackCurrency,
     aliexpressOrderId: order.aliexpress_order_id ?? "—",
     aliexpressStatus: order.aliexpress_order_status ?? "—",
   };
@@ -940,8 +1152,12 @@ export function buildOrderCalculation(order, index = 0) {
     ...order,
     orderId: order.orderSellId || order.id,
     description: order.color,
+    sellPrice: earn,
     cost,
     shipping,
+    tax: 0,
+    afterTaxEbay: earn,
+    prep: 0,
     earn,
     profit,
     roi,
@@ -951,6 +1167,7 @@ export function buildOrderCalculation(order, index = 0) {
 export function summarizeCalculations(rows) {
   const totals = rows.reduce(
     (acc, row) => {
+      acc.sellPrice += row.sellPrice ?? 0;
       acc.cost += row.cost;
       acc.shipping += row.shipping;
       acc.earn += row.earn;
@@ -961,7 +1178,7 @@ export function summarizeCalculations(rows) {
       acc.prep += row.prep ?? 0;
       return acc;
     },
-    { cost: 0, shipping: 0, earn: 0, profit: 0, qty: 0, tax: 0, afterTaxEbay: 0, prep: 0 },
+    { sellPrice: 0, cost: 0, shipping: 0, earn: 0, profit: 0, qty: 0, tax: 0, afterTaxEbay: 0, prep: 0 },
   );
 
   const roi = totals.cost > 0 ? Number(((totals.profit / totals.cost) * 100).toFixed(1)) : 0;

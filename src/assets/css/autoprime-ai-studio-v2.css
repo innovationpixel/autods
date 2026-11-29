@@ -613,6 +613,10 @@
   content: "Reference" !important;
 }
 
+.ai-gen-hub .ai-gen-hub__ref-trigger[data-label]:not([data-label=""])::after {
+  content: attr(data-label) !important;
+}
+
 .ai-gen-hub .ai-gen-hub__ref-trigger:hover {
   border-color: #bea4dc !important;
   color: var(--ai-purple) !important;

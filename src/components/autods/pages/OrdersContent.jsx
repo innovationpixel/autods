@@ -63,6 +63,7 @@ import {
   downloadTextFile,
   formatDisplayDate,
   formatTrackingDisplay,
+  getCurrencySymbol,
   getEbayOrderDetailUrl,
   getEbayShippingLabelUrl,
   isShippingLabelGenerated,
@@ -104,15 +105,12 @@ function formatMoney(value, currency = "USD") {
     return String(value);
   }
 
-  try {
-    return new Intl.NumberFormat(undefined, {
-      style: "currency",
-      currency: currency || "USD",
-      minimumFractionDigits: 2,
-    }).format(amount);
-  } catch {
-    return `$${amount.toFixed(2)}`;
-  }
+  const sym = getCurrencySymbol(currency);
+  const formatted = Math.abs(amount).toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return amount < 0 ? `-${sym}${formatted}` : `${sym}${formatted}`;
 }
 
 function joinAddress(parts) {
@@ -123,7 +121,7 @@ function normalizeTrackingValue(value) {
   return formatTrackingDisplay(value).trackingNumber;
 }
 
-function mapApiOrder(order) {
+function mapApiOrder(order, fallbackCurrency = "USD") {
   const raw = order.raw_data ?? {};
   const lineItems = raw.lineItems ?? [];
   const firstItem = lineItems[0] ?? {};
@@ -143,7 +141,7 @@ function mapApiOrder(order) {
   const sellPrice = order.sell_price ?? pricing.total?.value ?? firstItem.lineItemCost?.value ?? 0;
   const buyPrice = order.buy_price;
   const profit = order.profit ?? (buyPrice != null ? Number(sellPrice) - Number(buyPrice) : null);
-  const currency = order.currency ?? pricing.total?.currency ?? "USD";
+  const currency = order.currency ?? pricing.total?.currency ?? fallbackCurrency;
 
   const paymentStatus = raw.orderPaymentStatus
     ? String(raw.orderPaymentStatus).replace(/_/g, " ")
@@ -163,7 +161,14 @@ function mapApiOrder(order) {
   const sourceVariationText = formatVariantAspects(order.source_variation ?? raw.source_variation);
   const itemBuy = sourceProductId ?? "—";
   const itemBuyUrl = buildSourceProductUrl(sourcePlatform, sourceProductId, sourceUrl);
-  const itemSellUrl = buildEbayListingProductUrl({ ebay_item_id: order.item_sell_id ?? firstItem.legacyItemId });
+  const itemSellUrl = buildEbayListingProductUrl(
+    {
+      ...order,
+      ebay_item_id: order.item_sell_id ?? firstItem.legacyItemId,
+      currency,
+    },
+    order.connection ?? order
+  );
   const shipByDate = raw.lineItems?.[0]?.lineItemFulfillmentInstructions?.shipByDate ?? null;
   const isFulfilled = String(raw.orderFulfillmentStatus ?? "").toUpperCase() === "FULFILLED";
   const shipByOverdue = Boolean(
@@ -309,10 +314,16 @@ function mapApiOrder(order) {
       raw.shipping_label_url ||
       raw.shippingLabelUrl
     ),
+    currency,
   };
 }
 
-function OrdersContent({ searchQuery: parentSearchQuery = "", selectedConnectionId = undefined, selectedStoreName = undefined }) {
+function OrdersContent({
+  searchQuery: parentSearchQuery = "",
+  selectedConnectionId = undefined,
+  selectedStoreName = undefined,
+  activeCurrencySymbol = "$",
+}) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const focusedOrderParam = (searchParams.get("focus") ?? "").trim();
@@ -508,7 +519,7 @@ function OrdersContent({ searchQuery: parentSearchQuery = "", selectedConnection
       }
 
       const res = await getOrders(params);
-      const rows = (res.data?.data ?? []).map(mapApiOrder);
+      const rows = (res.data?.data ?? []).map((o) => mapApiOrder(o, activeCurrencySymbol));
       setOrders(rows);
     } catch (err) {
       toast.error(err.response?.data?.error ?? "Failed to load orders.");
@@ -836,7 +847,9 @@ function OrdersContent({ searchQuery: parentSearchQuery = "", selectedConnection
 
   const renderFulfillmentCell = (order, columnId) => {
     const isNumeric = columnId === "prepCost" || columnId === "shippingCost";
-    const displayValue = isNumeric ? formatMoney(order[columnId] ?? 0) : order[columnId];
+    const displayValue = isNumeric
+      ? formatMoney(order[columnId] ?? 0, order.currency || activeCurrencySymbol)
+      : order[columnId];
 
     return (
       <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
@@ -1123,13 +1136,6 @@ function OrdersContent({ searchQuery: parentSearchQuery = "", selectedConnection
           onRemove: () => setStatusFilter("All Statuses"),
         }
       : null,
-    storeFilter !== "All Stores"
-      ? {
-          key: "store",
-          label: `Store: ${storeFilter}`,
-          onRemove: () => setStoreFilter("All Stores"),
-        }
-      : null,
     carrierFilter !== "All Carriers"
       ? {
           key: "carrier",
@@ -1215,7 +1221,6 @@ function OrdersContent({ searchQuery: parentSearchQuery = "", selectedConnection
     statusFilter !== "All Statuses" ||
     buyerFilter.trim() !== "" ||
     orderIdFilter.trim() !== "" ||
-    storeFilter !== "All Stores" ||
     carrierFilter !== "All Carriers" ||
     sourceFilter !== "All Sources";
 
@@ -1223,7 +1228,6 @@ function OrdersContent({ searchQuery: parentSearchQuery = "", selectedConnection
     statusFilter !== "All Statuses",
     carrierFilter !== "All Carriers",
     sourceFilter !== "All Sources",
-    storeFilter !== "All Stores",
     buyerFilter.trim() !== "",
     orderIdFilter.trim() !== "",
     dateRangePreset !== DEFAULT_DATE_PRESET,
@@ -1995,23 +1999,20 @@ function OrdersContent({ searchQuery: parentSearchQuery = "", selectedConnection
           </div>
         </div>
 
-        {storeOptions.length > 2 ? (
-          <div className="orders-quick-filters__group">
-            <span className="orders-quick-filters__label">Store</span>
-            <select
-              className="orders-quick-filters__select"
-              value={storeFilter}
-              onChange={(event) => setStoreFilter(event.target.value)}
-              aria-label="Filter by store"
-            >
-              {storeOptions.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-          </div>
-        ) : null}
+        {/* Hidden from user but retained for select state handling */}
+        <select
+          value={storeFilter}
+          onChange={(event) => setStoreFilter(event.target.value)}
+          style={{ display: "none" }}
+          aria-hidden="true"
+          tabIndex={-1}
+        >
+          {storeOptions.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </select>
 
         {carrierOptions.length > 1 ? (
           <div className="orders-quick-filters__group">
@@ -2137,13 +2138,16 @@ function OrdersContent({ searchQuery: parentSearchQuery = "", selectedConnection
             ))}
           </FilterSelect>
 
-          <FilterSelect label="Store" value={storeFilter} onChange={(event) => setStoreFilter(event.target.value)}>
-            {storeOptions.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </FilterSelect>
+          {/* Store filter select kept functional but hidden from user */}
+          <div style={{ display: "none" }} aria-hidden="true">
+            <FilterSelect label="Store" value={storeFilter} onChange={(event) => setStoreFilter(event.target.value)} tabIndex={-1}>
+              {storeOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </FilterSelect>
+          </div>
 
           <FilterSelect label="Carrier" value={carrierFilter} onChange={(event) => setCarrierFilter(event.target.value)}>
             {carrierOptions.map((option) => (

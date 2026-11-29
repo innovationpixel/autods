@@ -28,6 +28,7 @@ function ImageTemplateSections({
   allowDeletePrompt = allowAddDeletePrompts,
   missingRefIndices = [],
   onClearMissingRef,
+  previousOutputs = [],
 }) {
   const {
     inputImages,
@@ -351,10 +352,12 @@ function ImageTemplateSections({
                     <ReferenceImagePicker
                       images={inputImages}
                       valueId={referenceImageIds[index]}
+                      promptIndex={index}
+                      previousOutputs={previousOutputs}
                       isOpen={openRefPicker === index}
                       hasError={hasRefError}
                       onToggle={() => {
-                        if (inputImages.length === 0) {
+                        if (inputImages.length === 0 && index === 0) {
                           toast.warn("Upload input images in Step 1 first.");
                           return;
                         }
@@ -362,7 +365,11 @@ function ImageTemplateSections({
                       }}
                       onChange={(imageId) => {
                         handleReferenceImageChange(index, imageId);
-                        if (onClearMissingRef && imageId) {
+                        if (
+                          onClearMissingRef &&
+                          imageId &&
+                          (!Array.isArray(imageId) || imageId.length > 0)
+                        ) {
                           onClearMissingRef(index);
                         }
                       }}
@@ -387,7 +394,7 @@ function ImageTemplateSections({
               ? inputImages.length > 0
                 ? `All ${inputImages.length} attached reference image${inputImages.length > 1 ? "s" : ""} will be sent automatically with each prompt.`
                 : "Upload or attach at least one reference image in Step 1 — all attached references will be sent with each prompt."
-              : "Each prompt must have a reference image selected from your uploaded input images."}
+              : "Prompt 1 references uploaded input images. Prompts 2+ can reference previous generated outputs (e.g. Prompt 1 response) or input images."}
           </span>
 
           {allowAddPrompt && (

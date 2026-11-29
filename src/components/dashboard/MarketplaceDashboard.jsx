@@ -90,6 +90,9 @@ import {
   selectEbayDraftsMeta,
   selectEbayStoresLimit,
   selectEbayStoresCount,
+  selectEbayLinkedStoresCount,
+  selectEbayLinkedStores,
+  selectEbayCanConnectNew,
   selectEbayQuotaBreached,
 } from '../../store/selectors/EbaySelectors';
 import { selectUser } from '../../store/selectors/AuthSelectors';
@@ -122,7 +125,6 @@ import {
 } from '../../services/OrderService';
 import { getAccountAlert } from '../../services/BillingService';
 import { useOAuthHandler } from '../../hooks/useOAuthHandler';
-import EbayOAuthSetupBanner from '../autods/EbayOAuthSetupBanner';
 import {
   openOAuthTab,
   watchOAuthTab,
@@ -264,6 +266,9 @@ const MarketplaceDashboard = () => {
   const ebayConnectionsLoading = useSelector(selectEbayConnectionsLoading);
   const reduxStoresLimit = useSelector(selectEbayStoresLimit);
   const reduxStoresCount = useSelector(selectEbayStoresCount);
+  const reduxLinkedStoresCount = useSelector(selectEbayLinkedStoresCount);
+  const reduxLinkedStores = useSelector(selectEbayLinkedStores);
+  const reduxCanConnectNew = useSelector(selectEbayCanConnectNew);
   const reduxStoresQuotaBreached = useSelector(selectEbayQuotaBreached);
   const listingsMeta = useSelector(selectEbayListingsMeta);
   const draftsMeta = useSelector(selectEbayDraftsMeta);
@@ -2366,7 +2371,10 @@ const MarketplaceDashboard = () => {
             onSiteChange={setEbaySiteId}
             storesLimit={storesLimit}
             storesCount={storesCount}
+            linkedStoresCount={Number(reduxLinkedStoresCount || quotaUsage?.linked_stores_count || 0)}
+            linkedStores={reduxLinkedStores}
             quotaBreached={isStoresQuotaBreached}
+            canConnectNew={reduxCanConnectNew}
             onUpgrade={() => {
               setConnectEbayModalOpen(false);
               navigate("/plans");
@@ -2423,7 +2431,10 @@ const MarketplaceDashboard = () => {
                 products={filteredPodProducts}
               />
             ) : activePage === "order-processing" ? (
-              <OrderProcessingContent selectedConnectionId={activeSidebarStore.connectionId ?? null} />
+              <OrderProcessingContent
+                selectedConnectionId={activeSidebarStore.connectionId ?? null}
+                activeCurrencySymbol={activeCurrencySymbol}
+              />
             ) : activePage === "calculations" ? (
               <CalculationsContent
                 searchQuery={searchAnything}
@@ -2432,23 +2443,37 @@ const MarketplaceDashboard = () => {
                 activeCurrencySymbol={activeCurrencySymbol}
               />
             ) : activePage === "dashboard" ? (
-              <DashboardContent searchQuery={searchAnything} selectedConnectionId={activeSidebarStore.connectionId ?? null} />
+              <DashboardContent
+                searchQuery={searchAnything}
+                selectedConnectionId={activeSidebarStore.connectionId ?? null}
+                activeCurrencySymbol={activeCurrencySymbol}
+              />
             ) : activePage === "orders" ? (
               <OrdersContent
                 searchQuery={searchAnything}
                 selectedConnectionId={activeSidebarStore.connectionId ?? null}
                 selectedStoreName={activeSidebarStore.connectionId ? activeSidebarStore.storeName : null}
+                activeCurrencySymbol={activeCurrencySymbol}
               />
             ) : activePage === "returns-disputes" ? (
-              <ReturnsDisputesContent searchQuery={searchAnything} selectedConnectionId={activeSidebarStore.connectionId ?? null} />
+              <ReturnsDisputesContent
+                searchQuery={searchAnything}
+                selectedConnectionId={activeSidebarStore.connectionId ?? null}
+                activeCurrencySymbol={activeCurrencySymbol}
+              />
             ) : activePage === "sourcing-request" ? (
               <SourcingRequestContent searchQuery={searchAnything} />
             ) : activePage === "products" ? (
-              <ProductsContent searchQuery={searchAnything} selectedConnectionId={activeSidebarStore.connectionId ?? null} />
+              <ProductsContent
+                searchQuery={searchAnything}
+                selectedConnectionId={activeSidebarStore.connectionId ?? null}
+                activeCurrencySymbol={activeCurrencySymbol}
+              />
             ) : activePage === "drafts" ? (
               <DraftsContent
                 searchQuery={searchAnything}
                 selectedConnectionId={activeSidebarStore.connectionId ?? null}
+                activeCurrencySymbol={activeCurrencySymbol}
                 importBatchProgress={importBatchProgress}
                 onDismissImportBatch={() => {
                   setImportBatchProgress(null);

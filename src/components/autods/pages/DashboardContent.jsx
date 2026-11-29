@@ -25,6 +25,7 @@ import {
 import { selectUser } from "../../../store/selectors/AuthSelectors";
 import { getDashboardSummary } from "../../../services/DashboardService";
 import DashboardOrderActions from "../DashboardOrderActions";
+import { getCurrencySymbol } from "../helpers";
 
 const PLACEHOLDER_IMAGE =
   "data:image/svg+xml;utf8," +
@@ -111,9 +112,11 @@ function PanelRowsSkeleton({ rows = 5, compact = false }) {
   );
 }
 
-function formatMoney(value) {
+function formatMoney(value, currencyOrSymbol = "$") {
   const amount = Number(value ?? 0);
-  return `$${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const sym = getCurrencySymbol(currencyOrSymbol);
+  const formatted = Math.abs(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return amount < 0 ? `-${sym}${formatted}` : `${sym}${formatted}`;
 }
 
 function formatNumber(value) {
@@ -173,7 +176,7 @@ const EMPTY_KPIS = {
   views: { value: 0, growth: 0 },
 };
 
-function DashboardContent({ searchQuery, selectedConnectionId = null }) {
+function DashboardContent({ searchQuery, selectedConnectionId = null, activeCurrencySymbol = "$" }) {
   const navigate = useNavigate();
   const user = useSelector(selectUser);
   const [dateFilter, setDateFilter] = useState("30");
@@ -182,6 +185,8 @@ function DashboardContent({ searchQuery, selectedConnectionId = null }) {
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [salesSummary, setSalesSummary] = useState(null);
   const [salesLoading, setSalesLoading] = useState(true);
+
+  const effectiveCurrencySymbol = activeCurrencySymbol || summary?.store?.currency_symbol || summary?.currency_symbol || "$";
 
   useEffect(() => {
     let active = true;
@@ -238,7 +243,7 @@ function DashboardContent({ searchQuery, selectedConnectionId = null }) {
       {
         id: "profit",
         label: "Total Profit",
-        value: formatMoney(kpis.profit?.value ?? 0),
+        value: formatMoney(kpis.profit?.value ?? 0, effectiveCurrencySymbol),
         growth: kpis.profit?.growth ?? 0,
         percentage: formatGrowth(kpis.profit?.growth ?? 0),
         icon: LuWalletCards,
@@ -246,7 +251,7 @@ function DashboardContent({ searchQuery, selectedConnectionId = null }) {
       {
         id: "revenue",
         label: "Total Revenue",
-        value: formatMoney(kpis.revenue?.value ?? 0),
+        value: formatMoney(kpis.revenue?.value ?? 0, effectiveCurrencySymbol),
         growth: kpis.revenue?.growth ?? 0,
         percentage: formatGrowth(kpis.revenue?.growth ?? 0),
         icon: LuTrendingUp,
@@ -276,7 +281,7 @@ function DashboardContent({ searchQuery, selectedConnectionId = null }) {
         icon: LuEye,
       },
     ],
-    [kpis],
+    [kpis, effectiveCurrencySymbol],
   );
 
   const visibleMetrics = useMemo(() => {
@@ -298,7 +303,7 @@ function DashboardContent({ searchQuery, selectedConnectionId = null }) {
   const topProducts = rawTopProducts.map((product) => ({
     name: product.title,
     sold: `${formatNumber(product.sold)} sold`,
-    price: formatMoney(product.revenue),
+    price: formatMoney(product.revenue, product.currency || effectiveCurrencySymbol),
     width: `${Math.round((product.sold / maxSold) * 100)}%`,
     image: product.image || PLACEHOLDER_IMAGE,
   }));
@@ -425,21 +430,21 @@ function DashboardContent({ searchQuery, selectedConnectionId = null }) {
               <div className="ebay-sales-values">
                 <div>
                   <span>Total Sales</span>
-                  <strong>{formatMoney(salesKpis.revenue.value)}</strong>
+                  <strong>{formatMoney(salesKpis.revenue.value, effectiveCurrencySymbol)}</strong>
                   <small className={growthClass(salesKpis.revenue.growth)}>
                     {formatGrowth(salesKpis.revenue.growth)}
                   </small>
                 </div>
                 <div>
                   <span>Total Cost</span>
-                  <strong>{formatMoney(salesKpis.cost.value)}</strong>
+                  <strong>{formatMoney(salesKpis.cost.value, effectiveCurrencySymbol)}</strong>
                   <small className={growthClass(salesKpis.cost.growth)}>
                     {formatGrowth(salesKpis.cost.growth)}
                   </small>
                 </div>
                 <div>
                   <span>Total Profit</span>
-                  <strong>{formatMoney(salesKpis.profit.value)}</strong>
+                  <strong>{formatMoney(salesKpis.profit.value, effectiveCurrencySymbol)}</strong>
                   <small className={growthClass(salesKpis.profit.growth)}>
                     {formatGrowth(salesKpis.profit.growth)}
                   </small>
@@ -448,12 +453,12 @@ function DashboardContent({ searchQuery, selectedConnectionId = null }) {
 
               <div className="ebay-chart">
                 <div className="ebay-chart__y">
-                  <span>{formatMoney(chartMax)}</span>
-                  <span>{formatMoney(chartMax * 0.75)}</span>
-                  <span>{formatMoney(chartMax * 0.5)}</span>
-                  <span>{formatMoney(chartMax * 0.25)}</span>
-                  <span>{formatMoney(chartMax * 0.1)}</span>
-                  <span>$0</span>
+                  <span>{formatMoney(chartMax, effectiveCurrencySymbol)}</span>
+                  <span>{formatMoney(chartMax * 0.75, effectiveCurrencySymbol)}</span>
+                  <span>{formatMoney(chartMax * 0.5, effectiveCurrencySymbol)}</span>
+                  <span>{formatMoney(chartMax * 0.25, effectiveCurrencySymbol)}</span>
+                  <span>{formatMoney(chartMax * 0.1, effectiveCurrencySymbol)}</span>
+                  <span>{formatMoney(0, effectiveCurrencySymbol)}</span>
                 </div>
 
                 <div className="ebay-chart__area">
@@ -540,7 +545,7 @@ function DashboardContent({ searchQuery, selectedConnectionId = null }) {
                       <span>{order.product}</span>
                     </div>
                     <span>{order.buyer}</span>
-                    <strong>{formatMoney(order.amount)}</strong>
+                    <strong>{formatMoney(order.amount, order.currency || effectiveCurrencySymbol)}</strong>
                     <span className={`ebay-order-status ebay-order-status--${(order.status || "pending").toLowerCase()}`}>{order.status}</span>
                     <span>{order.date}</span>
                     <DashboardOrderActions

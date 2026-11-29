@@ -44,7 +44,21 @@ function TemplateEditor({ template, onBack, onSaved }) {
     outputHeight: template?.height,
     outputFormat: template?.format ? template.format.toUpperCase() : undefined,
     prompts: template?.prompts?.map((item) => item.prompt ?? ""),
-    referenceImageIds: template?.prompts?.map((item) => inputImages[item.reference_index]?.id ?? null),
+    referenceImageIds: template?.prompts?.map((item, pIdx) => {
+      if (Array.isArray(item.reference_sources) && item.reference_sources.length > 0) {
+        return item.reference_sources.map((src) => {
+          if (typeof src === "string" && src.startsWith("input-")) {
+            const idx = parseInt(src.replace("input-", ""), 10);
+            return inputImages[idx]?.id || src;
+          }
+          return src;
+        });
+      }
+      if (item.reference_index != null && inputImages[item.reference_index]) {
+        return [inputImages[item.reference_index].id];
+      }
+      return pIdx === 0 && inputImages[0] ? [inputImages[0].id] : [];
+    }),
   });
 
   const [name, setName] = useState(template?.name ?? "");
@@ -89,9 +103,27 @@ function TemplateEditor({ template, onBack, onSaved }) {
     const missingRefs = form.prompts
       .map((p, idx) => {
         if (!p.trim()) return null;
-        const refId = form.referenceImageIds[idx];
-        const exists = refId && form.inputImages.some((img) => img.id === refId);
-        return exists ? null : idx + 1;
+        const refVal = form.referenceImageIds[idx];
+        const refIds = Array.isArray(refVal)
+          ? refVal.filter(Boolean)
+          : refVal
+          ? [refVal]
+          : [];
+
+        if (refIds.length === 0) {
+          if (idx === 0 && form.inputImages.length > 0) return null;
+          return idx + 1;
+        }
+
+        const hasValidRef = refIds.some((id) => {
+          if (typeof id === "string" && id.startsWith("output-")) {
+            const k = parseInt(id.replace("output-", ""), 10);
+            return !isNaN(k) && k >= 0 && k < idx;
+          }
+          return form.inputImages.some((img) => img.id === id);
+        });
+
+        return hasValidRef ? null : idx + 1;
       })
       .filter(Boolean);
 
@@ -111,14 +143,53 @@ function TemplateEditor({ template, onBack, onSaved }) {
       ? `${form.outputWidth}:${form.outputHeight}`
       : form.aspectRatio;
 
+    let liveOutputs = [...exampleImages];
+
     for (let i = 0; i < trimmedPrompts.length; i += 1) {
       if (!trimmedPrompts[i]) continue;
       setGeneratingAiIndex(i + 1);
 
-      const chosenImage = form.referenceImageIds[i]
-        ? form.inputImages.find((img) => img.id === form.referenceImageIds[i])
-        : null;
-      const referencedImage = chosenImage ?? form.inputImages[0] ?? null;
+      const refVal = form.referenceImageIds[i];
+      let refIds = Array.isArray(refVal)
+        ? refVal.filter(Boolean)
+        : refVal
+        ? [refVal]
+        : [];
+
+      if (refIds.length === 0) {
+        if (i === 0 && form.inputImages.length > 0) {
+          refIds = [form.inputImages[0].id];
+        } else if (i > 0) {
+          refIds = [`output-${i - 1}`];
+        }
+      }
+
+      const refFiles = [];
+      const refUrls = [];
+
+      refIds.forEach((id) => {
+        if (typeof id === "string" && id.startsWith("output-")) {
+          const k = parseInt(id.replace("output-", ""), 10);
+          const targetOut = liveOutputs[k];
+          const outUrl = targetOut?.remoteUrl || targetOut?.preview;
+          if (outUrl) {
+            refUrls.push(outUrl);
+          }
+        } else {
+          const inputImg = form.inputImages.find((img) => img.id === id);
+          if (inputImg?.file) {
+            refFiles.push(inputImg.file);
+          } else if (inputImg?.preview) {
+            refUrls.push(inputImg.preview);
+          }
+        }
+      });
+
+      if (refFiles.length === 0 && refUrls.length === 0 && form.inputImages.length > 0) {
+        const first = form.inputImages[0];
+        if (first.file) refFiles.push(first.file);
+        else if (first.preview) refUrls.push(first.preview);
+      }
 
       const data = new FormData();
       data.append("prompt", trimmedPrompts[i]);
@@ -127,22 +198,24 @@ function TemplateEditor({ template, onBack, onSaved }) {
       data.append("height", form.outputHeight);
       data.append("format", form.outputFormat.toLowerCase());
 
-      if (referencedImage?.file) {
-        data.append("image", referencedImage.file);
-      } else if (referencedImage?.preview) {
-        data.append("image_url", referencedImage.preview);
+      if (refFiles[0]) {
+        data.append("image", refFiles[0]);
+      } else if (refUrls[0]) {
+        data.append("image_url", refUrls[0]);
       }
+
+      refFiles.forEach((f) => data.append("images[]", f));
+      refUrls.forEach((u) => data.append("image_urls[]", u));
 
       try {
         const res = await generateAdminAiTemplateImage(data);
         const url = extractMediaUrl(res.data);
         if (url) {
           generatedCount += 1;
-          setExampleImages((prev) => {
-            const updated = [...prev];
-            updated[i] = { id: newAssetId(), remoteUrl: url, preview: url, file: null };
-            return updated.slice(0, trimmedPrompts.length);
-          });
+          const newAsset = { id: newAssetId(), remoteUrl: url, preview: url, file: null };
+          liveOutputs = [...liveOutputs];
+          liveOutputs[i] = newAsset;
+          setExampleImages([...liveOutputs]);
         } else {
           toast.error(`Prompt ${i + 1} did not return an image.`);
         }
@@ -189,9 +262,31 @@ function TemplateEditor({ template, onBack, onSaved }) {
     data.append("logo_size_percent", form.logoSizePercent);
 
     form.prompts.forEach((prompt, index) => {
-      const referenceIndex = orderedInputs.findIndex((image) => image.id === form.referenceImageIds[index]);
+      const refVal = form.referenceImageIds[index];
+      const refIds = Array.isArray(refVal)
+        ? refVal.filter(Boolean)
+        : refVal
+        ? [refVal]
+        : [];
+
+      const firstInputId = refIds.find((id) => typeof id === "string" && !id.startsWith("output-"));
+      const referenceIndex = firstInputId
+        ? orderedInputs.findIndex((image) => image.id === firstInputId)
+        : -1;
+
       data.append(`prompts[${index}][prompt]`, prompt.trim());
       data.append(`prompts[${index}][reference_index]`, referenceIndex >= 0 ? referenceIndex : "");
+
+      refIds.forEach((refId) => {
+        if (typeof refId === "string" && refId.startsWith("output-")) {
+          data.append(`prompts[${index}][reference_sources][]`, refId);
+        } else {
+          const inputIdx = orderedInputs.findIndex((image) => image.id === refId);
+          if (inputIdx >= 0) {
+            data.append(`prompts[${index}][reference_sources][]`, `input-${inputIdx}`);
+          }
+        }
+      });
     });
 
     keptInputs.forEach((image) => data.append("keep_input_image_ids[]", image.remoteId));
@@ -338,6 +433,7 @@ function TemplateEditor({ template, onBack, onSaved }) {
         previewCard={previewCard}
         footer={footer}
         missingRefIndices={missingRefIndices}
+        previousOutputs={exampleImages}
         onClearMissingRef={(idx) =>
           setMissingRefIndices((prev) => prev.filter((item) => item !== idx + 1))
         }

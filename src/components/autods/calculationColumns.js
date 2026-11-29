@@ -11,6 +11,7 @@ const COLUMN_MIN_WIDTHS = {
   ebayStatus: 150,
   qty: 64,
   address: 300,
+  sellPrice: 110,
   cost: 92,
   tax: 92,
   afterTaxEbay: 122,
@@ -34,6 +35,7 @@ export const calculationTableColumns = [
   { id: "ebayStatus", label: "eBay Status", defaultVisible: true, manage: true },
   { id: "qty", label: "QTY", defaultVisible: true, manage: true },
   { id: "address", label: "Address", defaultVisible: true, manage: true },
+  { id: "sellPrice", label: "Selling Price", defaultVisible: true, manage: true },
   { id: "cost", label: "Cost", defaultVisible: true, manage: true },
   { id: "tax", label: "Tax", defaultVisible: true, manage: true },
   { id: "afterTaxEbay", label: "After Tax eBay", defaultVisible: true, manage: true },
@@ -93,6 +95,21 @@ export function loadVisibleCalculationColumnIds() {
         filtered.splice(itemIdIdx + 1, 0, "itemTracking");
       } else {
         filtered.splice(2, 0, "itemTracking");
+      }
+    }
+
+    // Ensure selling price column is present for the user
+    if (!filtered.includes("sellPrice")) {
+      const costIdx = filtered.indexOf("cost");
+      if (costIdx !== -1) {
+        filtered.splice(costIdx, 0, "sellPrice");
+      } else {
+        const taxIdx = filtered.indexOf("tax");
+        if (taxIdx !== -1) {
+          filtered.splice(taxIdx, 0, "sellPrice");
+        } else {
+          filtered.push("sellPrice");
+        }
       }
     }
 

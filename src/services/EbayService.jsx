@@ -49,3 +49,10 @@ export const getEbayDrafts = (params = {}) =>
 // Browse eBay marketplace
 export const searchEbayMarketplace = (params = {}) =>
     axiosInstance.get('/ebay/marketplace/search', { params });
+
+// Sync ship-from address from connected eBay account and save into supplier settings
+export const syncShipFromFromEbay = (connectionId = null) =>
+    axiosInstance.post(
+        connectionId ? `/ebay/connections/${connectionId}/sync-ship-from` : '/ebay/sync-ship-from'
+    );
+

@@ -50,6 +50,7 @@ import {
   detectTrackingCarrier,
   formatDisplayDate,
   formatTrackingDisplay,
+  getCurrencySymbol,
   getEbayOrderDetailUrl,
   normalizeTrackingCarrier,
   PAGE_SIZE_OPTIONS,
@@ -86,18 +87,19 @@ function formatMoney(value, currency = "USD") {
     return "—";
   }
 
-  try {
-    return new Intl.NumberFormat(undefined, { style: "currency", currency: currency || "USD" }).format(amount);
-  } catch {
-    return `$${amount.toFixed(2)}`;
-  }
+  const sym = getCurrencySymbol(currency);
+  const formatted = Math.abs(amount).toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return amount < 0 ? `-${sym}${formatted}` : `${sym}${formatted}`;
 }
 
 function joinAddress(parts) {
   return parts.filter(Boolean).join(", ") || "—";
 }
 
-function mapProcessingOrder(order) {
+function mapProcessingOrder(order, fallbackCurrency = "USD") {
   const raw = order.raw_data ?? {};
   const lineItems = raw.lineItems ?? [];
   const firstItem = lineItems[0] ?? {};
@@ -120,7 +122,7 @@ function mapProcessingOrder(order) {
       }
     : fulfillment.shippingStep?.shipTo ?? buyer.buyerRegistrationAddress ?? {};
   const sellPrice = order.sell_price ?? pricing.total?.value ?? firstItem.lineItemCost?.value ?? 0;
-  const currency = order.currency ?? pricing.total?.currency ?? "USD";
+  const currency = order.currency ?? pricing.total?.currency ?? fallbackCurrency;
   const sourceProductId = order.source_product_id ?? order.item_buy_id ?? null;
   const sourcePlatform = order.source_platform ?? "aliexpress";
   const sourceUrl = order.source_url ?? null;
@@ -252,7 +254,7 @@ function mapProcessingOrder(order) {
   };
 }
 
-function OrderProcessingContent({ selectedConnectionId = undefined }) {
+function OrderProcessingContent({ selectedConnectionId = undefined, activeCurrencySymbol = "$" }) {
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -374,7 +376,7 @@ function OrderProcessingContent({ selectedConnectionId = undefined }) {
         params.connection_id = selectedConnectionId;
       }
       const res = await getOrders(params);
-      const mapped = (res.data?.data ?? []).map(mapProcessingOrder);
+      const mapped = (res.data?.data ?? []).map((o) => mapProcessingOrder(o, activeCurrencySymbol));
       setOrders(mapped);
       if (!preserveSelected) {
         setSelectedIds([]);

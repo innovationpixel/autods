@@ -30,7 +30,7 @@ async function copyText(value) {
  * Shown when eBay RuName still points at ngrok / wrong callback.
  * The redirect URL after eBay login is controlled in the eBay Developer Portal, not in app code.
  */
-export default function EbayOAuthSetupBanner({ onContinue, show = true }) {
+export default function EbayOAuthSetupBanner({ onContinue, show = false }) {
   const [setup, setSetup] = useState(null);
   const [loading, setLoading] = useState(true);
   const [dismissed, setDismissed] = useState(wasEbayOAuthSetupDismissed());

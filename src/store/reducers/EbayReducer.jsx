@@ -67,7 +67,10 @@ export function EbayReducer(state = initialState, action) {
                 connections: action.payload.connections ?? [],
                 storesLimit: action.payload.stores_limit ?? 1,
                 storesCount: action.payload.stores_count ?? (action.payload.connections ?? []).length,
+                linkedStoresCount: action.payload.linked_stores_count ?? (action.payload.connections ?? []).length,
+                linkedStores: action.payload.linked_stores ?? [],
                 quotaBreached: Boolean(action.payload.quota_breached),
+                canConnectNew: action.payload.can_connect_new !== undefined ? Boolean(action.payload.can_connect_new) : true,
             };
 
         case EBAY_STATUS_FAILURE:

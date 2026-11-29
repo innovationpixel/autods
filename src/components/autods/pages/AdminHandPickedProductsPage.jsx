@@ -143,6 +143,8 @@ function AdminHandPickedProductsPage() {
       listing_url: product.listing_url,
       aliexpress_product_id: product.aliexpress_product_id,
       aliexpress_url: product.aliexpress_url,
+      rating: product.rating ?? null,
+      reviews_count: product.reviews_count ?? null,
     }]);
     setModalOpen(true);
   };
@@ -528,7 +530,7 @@ function AdminHandPickedProductsPage() {
                       {product.image_url ? <img src={product.image_url} alt={product.title} referrerPolicy="no-referrer" /> : null}
                       <div>
                         <strong>{product.title}</strong>
-                        <span>{product.currency} {Number(product.price).toFixed(2)}{product.seller ? ` · ${product.seller}` : ""}</span>
+                        <span>{product.currency} {Number(product.price).toFixed(2)}{product.seller ? ` · ${product.seller}` : ""}{product.rating ? ` · ★ ${product.rating} (${product.reviews_count || 0})` : ""}</span>
                       </div>
                       {!editingId ? (
                         <button type="button" className="orders-icon-btn" aria-label="Remove product" onClick={() => removePreview(index)}>
