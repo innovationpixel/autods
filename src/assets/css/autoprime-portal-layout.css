@@ -1,0 +1,4360 @@
+/* Portal layout foundations: customer and super-admin shells only.
+   Keep existing theme, controls, data and page-specific table sizing. */
+.autoprime-portal .marketplace-dashboard-page {
+  --ap-portal-gutter: clamp(12px, 1.6vw, 28px);
+  --ap-portal-dialog-gutter: clamp(12px, 3vw, 24px);
+  --ap-portal-layer-content: 0;
+  --ap-portal-layer-header: 12;
+  --ap-portal-layer-navigation: 24;
+  --ap-portal-layer-dialog: 60;
+  min-width: 0;
+}
+
+.autoprime-portal .marketplace-dashboard-page .marketplace-main,
+.autoprime-portal .marketplace-dashboard-page .marketplace-main__scroll {
+  min-width: 0 !important;
+  max-width: 100%;
+}
+
+/* One shared gutter, no arbitrary 1440px or 1560px page cap.
+   Do not change max-widths of nested text, cards or individual dialog panels. */
+.autoprime-portal .marketplace-dashboard-page .marketplace-content-wrapper {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  padding: var(--ap-portal-gutter) var(--ap-portal-gutter) 32px !important;
+  margin: 0 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .marketplace-content-wrapper > * {
+  min-width: 0;
+  max-width: none;
+}
+.autoprime-portal .marketplace-dashboard-page .marketplace-content-wrapper > :is(
+  section, .usage-upgrade-page, .customer-support-content, .sourcing-request-content
+) {
+  margin-inline: 0;
+}
+.autoprime-portal .marketplace-dashboard-page .ebay-dashboard {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 0 12px !important;
+}
+.autoprime-portal .marketplace-dashboard-page .help-center-page {
+  max-width: none !important;
+  margin-inline: 0 !important;
+}
+
+/* Keep normal dropdowns above page content but below navigation and dialogs.
+   A fixed descendant of a backdrop-filtered header would be positioned
+   relative to the header rather than the viewport. The opaque surface stays. */
+.autoprime-portal .marketplace-dashboard-page .marketplace-header {
+  z-index: var(--ap-portal-layer-header) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .marketplace-header__controls,
+.autoprime-portal .marketplace-dashboard-page .marketplace-header__profile-wrap {
+  z-index: 2 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .profile-dropdown {
+  z-index: 3 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .marketplace-sidebar {
+  z-index: var(--ap-portal-layer-navigation) !important;
+}
+.autoprime-portal .marketplace-dashboard-page .marketplace-content-wrapper {
+  position: relative;
+  z-index: var(--ap-portal-layer-content) !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(
+  .marketplace-settings, .marketplace-settings__content
+) {
+  z-index: auto !important;
+}
+
+/* Existing dialogs are rendered in their owning page rather than all through
+   a shared React portal. Elevate that page only while a dialog is mounted.
+   Keep individual modal z-index values so nested confirmations still win. */
+.autoprime-portal .marketplace-dashboard-page .marketplace-content-wrapper:has(
+  :is(.orders-modal, .marketplace-settings__modal, .marketplace-settings__plan-modal-layer,
+      .rd-modal-backdrop, .ai-image-popup-backdrop, .ai-bundle-modal-backdrop,
+      .support-modal-overlay, .notification-modal-layer, .modal.show,
+      [class$="-modal-layer"], [class*="-modal-layer "],
+      [role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"])
+) {
+  z-index: var(--ap-portal-layer-dialog) !important;
+}
+.autoprime-portal .marketplace-dashboard-page .marketplace-header:has(.notification-modal-layer) {
+  z-index: calc(var(--ap-portal-layer-dialog) + 10) !important;
+}
+
+/* Local scroll containers keep sticky table headings and action menus
+   from competing with the shell or modal stacking layers. */
+.autoprime-portal .marketplace-dashboard-page :is(
+  .orders-table-shell, .products-table-shell, .rd-table-wrapper,
+  .sourcing-table-shell, .support-table-shell, .ebay-orders-table,
+  .calculations-table-scroll, .orders-table-scroll, .products-table-scroll,
+  .support-table-scroll
+) {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(
+  .orders-table-scroll, .products-table-scroll, .calculations-table-scroll,
+  .support-table-scroll, .rd-table-wrapper, .ebay-orders-table
+) {
+  overflow-x: auto !important;
+  isolation: isolate;
+  overscroll-behavior-inline: contain;
+}
+.autoprime-portal .marketplace-dashboard-page .marketplace-content-wrapper
+  :is([class$="-table-wrap"], [class$="-table-wrapper"], [class$="-table-container"]):has(> table) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.autoprime-portal .marketplace-dashboard-page :is(
+  .orders-table-scroll, .calculations-table-scroll
+) {
+  min-height: min(320px, 50dvh) !important;
+}
+
+/* Centre the legacy fixed layers, retain per-dialog width limits, and
+   scroll long content inside the card instead of cutting off its footer. */
+.autoprime-portal .marketplace-dashboard-page :is(
+  .orders-modal, .add-product-modal-layer, .store-switcher-modal-layer,
+  .connect-ebay-modal-layer, .schedule-modal-layer, .quick-edit-modal-layer,
+  .bulk-edit-modal-layer, .invite-sheet-modal-layer,
+  .marketplace-settings__modal, .marketplace-settings__plan-modal-layer
+) {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: var(--ap-portal-dialog-gutter) !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(
+  .orders-modal__card, .add-product-modal, .store-switcher-modal,
+  .connect-ebay-modal, .schedule-modal, .quick-edit-modal, .bulk-edit-modal,
+  .invite-sheet-modal, .marketplace-settings__modal-card,
+  .marketplace-settings__plan-modal
+) {
+  margin: 0 !important;
+  min-width: 0 !important;
+  max-inline-size: 100%;
+  max-height: calc(100vh - 2 * var(--ap-portal-dialog-gutter)) !important;
+  max-height: calc(100dvh - 2 * var(--ap-portal-dialog-gutter)) !important;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+.autoprime-portal .marketplace-dashboard-page .product-editor-modal-layer {
+  padding: var(--ap-portal-dialog-gutter) !important;
+}
+.autoprime-portal .marketplace-dashboard-page .product-editor-modal {
+  max-inline-size: 100%;
+  min-width: 0;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.ai-image-popup-modal, .ai-bundle-modal, .rd-modal) {
+  max-inline-size: 100%;
+  max-height: calc(100dvh - 2 * var(--ap-portal-dialog-gutter)) !important;
+}
+
+/* Fluid card grids and filter rows. Preserve table column minima and
+   the existing dense desktop layouts; never squeeze text into tiny cards. */
+.autoprime-portal .marketplace-dashboard-page :is(
+  .marketplace-expanded-products__grid, .pod-products-grid,
+  .ai-gen-hub .ai-gen-hub__gallery-grid, .ai-my-images-grid,
+  .ai-bundle-images-grid, .admin-wallet-deposits__grid, .admin-plans-page__grid
+) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)) !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(
+  .ebay-kpi-grid, .admin-dash__kpi-grid, .admin-dash__mini-stats
+) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)) !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(
+  .page-filter-panel__grid--auto, .page-filter-panel__grid--wide,
+  .page-filter-panel__grid--drafts
+) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)) !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(
+  .ebay-kpi-grid, .admin-dash__kpi-grid, .admin-dash__mini-stats,
+  .marketplace-expanded-products__grid, .pod-products-grid,
+  .ai-gen-hub__gallery-grid, .ai-my-images-grid, .admin-plans-page__grid,
+  .page-filter-panel__grid--auto, .page-filter-panel__grid--wide,
+  .page-filter-panel__grid--drafts
+) > * {
+  min-width: 0;
+}
+.autoprime-portal .marketplace-dashboard-page :is(
+  .marketplace-toolbar__left, .marketplace-toolbar__right,
+  .orders-toolbar__left, .orders-toolbar__actions,
+  .orders-summary-row__actions, .admin-dashboard-page__toolbar,
+  .admin-plans-page__toolbar-right
+) {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+/* Use the same mobile breakpoint for sidebar, main offset and menu toggle.
+   The old rules switched the main offset at 900px but the drawer at 760px. */
+.autoprime-portal .marketplace-dashboard-page.super-admin-shell .marketplace-header {
+  grid-template-columns: minmax(0, 1fr) auto !important;
+}
+@media (max-width: 1180px) {
+  .autoprime-portal .marketplace-dashboard-page:not(.super-admin-shell) .marketplace-header {
+    grid-template-columns: minmax(0, 1fr) max-content !important;
+    height: auto !important;
+    min-height: var(--ap-topbar-h, 64px) !important;
+    padding: 10px var(--ap-portal-gutter) !important;
+    gap: 8px 12px !important;
+  }
+  .autoprime-portal .marketplace-dashboard-page:not(.super-admin-shell) .marketplace-header__title-group {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .autoprime-portal .marketplace-dashboard-page:not(.super-admin-shell) .marketplace-header__controls {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .autoprime-portal .marketplace-dashboard-page:not(.super-admin-shell) .marketplace-header__search {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: flex !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+  .autoprime-portal .marketplace-dashboard-page .page-filter-panel__grid--orders {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)) !important;
+  }
+  .autoprime-portal .marketplace-dashboard-page .ai-gen-hub .ai-gen-hub__layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+@media (max-width: 900px) {
+  .autoprime-portal .marketplace-dashboard-page .marketplace-main {
+    margin-left: 0 !important;
+  }
+  .autoprime-portal .marketplace-dashboard-page .marketplace-sidebar {
+    position: fixed !important;
+    inset: 0 auto 0 0;
+    width: min(284px, 86vw) !important;
+    min-width: 0 !important;
+    height: 100vh;
+    height: 100dvh;
+    transform: translateX(-100%);
+    transition: transform .24s ease;
+    visibility: hidden;
+  }
+  .autoprime-portal .marketplace-dashboard-page .marketplace-sidebar--mobile-open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+  .autoprime-portal .marketplace-dashboard-page .marketplace-sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    display: block;
+    z-index: 18;
+    border: 0;
+    background: rgba(8, 12, 26, .42);
+  }
+  .autoprime-portal .marketplace-dashboard-page .marketplace-header__menu-toggle {
+    display: inline-flex !important;
+    flex: 0 0 auto;
+  }
+  .autoprime-portal .marketplace-dashboard-page .marketplace-sidebar__nav {
+    display: block;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+@media (max-width: 700px) {
+  .autoprime-portal .marketplace-dashboard-page:not(.super-admin-shell) .marketplace-header {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .autoprime-portal .marketplace-dashboard-page:not(.super-admin-shell) .marketplace-header__controls {
+    grid-column: 1;
+    grid-row: 2;
+    width: 100% !important;
+    min-width: 0 !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+  }
+  .autoprime-portal .marketplace-dashboard-page:not(.super-admin-shell) .marketplace-header__search {
+    grid-row: 3;
+  }
+  .autoprime-portal .marketplace-dashboard-page .marketplace-header__profile-wrap {
+    margin-left: auto;
+  }
+  .autoprime-portal .marketplace-dashboard-page .profile-dropdown {
+    left: auto !important;
+    right: 0 !important;
+    max-width: calc(100vw - 24px) !important;
+  }
+  .autoprime-portal .marketplace-dashboard-page :is(
+    .ebay-kpi-grid, .admin-dash__kpi-grid, .admin-dash__mini-stats
+  ) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)) !important;
+  }
+  .autoprime-portal .marketplace-dashboard-page :is(
+    .orders-modal__card, .marketplace-settings__modal-card
+  ) {
+    padding: 20px 16px !important;
+  }
+  .autoprime-portal .marketplace-dashboard-page .marketplace-settings__primary-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .autoprime-portal .marketplace-dashboard-page .marketplace-sidebar {
+    transition: none;
+  }
+}
+
+
+/* Shared top-right dismiss action for admin dialogs that formerly only
+   provided a footer Cancel button. Keep title text clear of the control. */
+.autoprime-portal .ap-portal-dialog-close {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--ap-border, #e6dff0);
+  border-radius: 8px;
+  background: var(--ap-surface, #fff);
+  color: var(--ap-text, #30283c);
+  cursor: pointer;
+}
+.autoprime-portal .ap-portal-dialog-close svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.autoprime-portal .ap-portal-dialog-close:hover:not(:disabled) {
+  background: var(--ap-accent-soft, #f5f1ff);
+  color: var(--ap-accent, #6d28d9);
+}
+.autoprime-portal .ap-portal-dialog-close:focus-visible {
+  outline: 2px solid var(--ap-accent, #6d28d9);
+  outline-offset: 2px;
+}
+.autoprime-portal .ap-portal-dialog-close:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+.autoprime-portal .admin-modal:has(> .ap-portal-dialog-close) > :is(h3, .admin-plan-details-modal__header) {
+  padding-inline-end: 40px;
+}
+
+
+/* Keep the dedicated custom package checkbox beside its label, including
+   when the text wraps on narrower modal widths. */
+.autoprime-portal .admin-plan-details-modal__custom-pkg-box > label.admin-modal__checkbox {
+  display: grid !important;
+  grid-template-columns: 16px minmax(0, 1fr) !important;
+  align-items: center !important;
+  justify-items: start;
+  gap: 10px !important;
+  margin: 0 !important;
+  text-align: left;
+  cursor: pointer;
+}
+.autoprime-portal .admin-plan-details-modal__custom-pkg-box > label.admin-modal__checkbox > input[type="checkbox"] {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  min-height: 16px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  justify-self: start;
+  accent-color: var(--ap-accent, #6d28d9);
+}
+.autoprime-portal .admin-plan-details-modal__custom-pkg-box > label.admin-modal__checkbox > span {
+  min-width: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+
+/* Admin dashboard activity breakdown: compact, responsive chart + legend. */
+.autoprime-portal .super-admin-shell .admin-activity-mix {
+  min-width: 0 !important;
+  min-height: 0 !important;
+  container-type: inline-size;
+}
+.autoprime-portal .super-admin-shell .admin-activity-mix__body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 12px 18px 20px;
+  min-width: 0;
+}
+.autoprime-portal .super-admin-shell .admin-activity-mix__chart {
+  position: relative;
+  flex: 0 0 168px;
+  width: 168px;
+  height: 168px;
+  max-width: 100%;
+  margin: 0 auto;
+}
+.autoprime-portal .super-admin-shell .admin-activity-mix__total {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  pointer-events: none;
+  text-align: center;
+}
+.autoprime-portal .super-admin-shell .admin-activity-mix__total strong {
+  color: var(--ap-text, #171521);
+  font-size: clamp(20px, 5cqi, 28px);
+  font-weight: 750;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  max-width: 104px;
+  overflow-wrap: anywhere;
+}
+.autoprime-portal .super-admin-shell .admin-activity-mix__total span {
+  color: var(--ap-muted, #6f7280);
+  font-size: 11px;
+}
+.autoprime-portal .super-admin-shell .admin-activity-mix__empty-ring {
+  position: absolute;
+  inset: 8px;
+  border: 17px solid var(--ap-border, #e8e5ef);
+  border-radius: 50%;
+}
+.autoprime-portal .super-admin-shell .admin-activity-mix__legend {
+  flex: 1 1 176px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 11px;
+}
+.autoprime-portal .super-admin-shell .admin-activity-mix__row {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr) max-content 44px;
+  align-items: center;
+  gap: 8px;
+  color: var(--ap-text, #171521);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.autoprime-portal .super-admin-shell .admin-activity-mix__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.autoprime-portal .super-admin-shell .admin-activity-mix__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 550;
+}
+.autoprime-portal .super-admin-shell .admin-activity-mix__row strong {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.autoprime-portal .super-admin-shell .admin-activity-mix__share {
+  text-align: right;
+  font-size: 11px;
+  color: var(--ap-muted, #6f7280);
+  font-variant-numeric: tabular-nums;
+}
+.autoprime-portal .super-admin-shell .admin-activity-mix__track {
+  height: 4px;
+  margin: 5px 0 0 17px;
+  background: var(--ap-border, #e8e5ef);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.autoprime-portal .super-admin-shell .admin-activity-mix__track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+.autoprime-portal .super-admin-shell .admin-activity-mix__empty {
+  color: var(--ap-muted, #6f7280);
+  text-align: center;
+  font-size: 12px;
+}
+@container (max-width: 420px) {
+  .autoprime-portal .super-admin-shell .admin-activity-mix__body {
+    gap: 14px;
+    padding: 8px 16px 18px;
+  }
+  .autoprime-portal .super-admin-shell .admin-activity-mix__legend {
+    flex-basis: 100%;
+  }
+}
+
+
+/* Keep dashboard lists compact until the admin explicitly expands them. */
+.autoprime-portal .super-admin-shell :is(.admin-recent-signups, .admin-top-clients) {
+  min-height: 0 !important;
+  align-self: start;
+}
+.autoprime-portal .super-admin-shell :is(.admin-recent-signups__footer, .admin-top-clients__footer) {
+  display: flex;
+  justify-content: center;
+  padding: 10px 16px 16px;
+}
+.autoprime-portal .super-admin-shell :is(.admin-recent-signups__toggle, .admin-top-clients__toggle) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--ap-border, #e8e5ef);
+  border-radius: 8px;
+  color: var(--ap-accent, #6d28d9);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.autoprime-portal .super-admin-shell :is(.admin-recent-signups__toggle, .admin-top-clients__toggle):hover {
+  background: var(--ap-accent-soft, #f5f1ff);
+}
+.autoprime-portal .super-admin-shell :is(.admin-recent-signups__toggle, .admin-top-clients__toggle):focus-visible {
+  outline: 2px solid var(--ap-accent, #6d28d9);
+  outline-offset: 2px;
+}
+.autoprime-portal .super-admin-shell :is(.admin-recent-signups__toggle, .admin-top-clients__toggle) svg {
+  width: 14px;
+  height: 14px;
+}
+.autoprime-portal .super-admin-shell :is(.admin-recent-signups__toggle, .admin-top-clients__toggle)[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+
+/* Flat profile menu for customer and admin shells. */
+.autoprime-portal .marketplace-dashboard-page .profile-dropdown {
+  width: min(340px, calc(100vw - 24px)) !important;
+  padding: 8px !important;
+  border: 1px solid var(--ap-border, #e4dcf0) !important;
+  border-radius: 12px !important;
+  background: var(--ap-surface, #fff) !important;
+  color: var(--ap-text, #2f2938) !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .profile-dropdown::before {
+  display: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .profile-dropdown :is(
+  .profile-dropdown__card, .profile-dropdown__identity, .profile-dropdown__identity > div,
+  .profile-dropdown__menu, .profile-dropdown__theme, button, .profile-dropdown__item-icon
+) {
+  box-shadow: none !important;
+  background-image: none !important;
+  filter: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .profile-dropdown__card {
+  padding: 10px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+}
+.autoprime-portal .marketplace-dashboard-page .profile-dropdown__identity {
+  display: grid !important;
+  grid-template-columns: 44px minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 12px !important;
+  background: transparent !important;
+}
+.autoprime-portal .marketplace-dashboard-page .profile-dropdown__identity > div {
+  min-width: 0;
+  background: transparent !important;
+}
+.autoprime-portal .marketplace-dashboard-page .profile-dropdown__identity > .profile-dropdown__avatar {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: var(--ap-profile-purple-soft, #f5f1ff) !important;
+  color: var(--ap-profile-purple, #6d28d9) !important;
+  font-size: 19px !important;
+  font-weight: 750 !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .profile-dropdown__identity > div > strong {
+  color: var(--ap-text, #2f2938) !important;
+}
+.autoprime-portal .marketplace-dashboard-page .profile-dropdown__identity > div > span {
+  color: var(--ap-muted, #7b7387) !important;
+  font-weight: 500 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .profile-dropdown__theme {
+  margin: 4px 8px 8px !important;
+  padding: 3px !important;
+  gap: 4px !important;
+  border: 1px solid var(--ap-border, #e4dcf0) !important;
+  border-radius: 8px !important;
+  background: var(--ap-bg-soft, #f7f5fa) !important;
+}
+.autoprime-portal .marketplace-dashboard-page .profile-dropdown__theme-btn {
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--ap-muted, #716a7b) !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .profile-dropdown__theme-btn--active {
+  border-color: var(--ap-border-strong, #ddd3ec) !important;
+  background: var(--ap-surface, #fff) !important;
+  color: var(--ap-profile-purple, #6d28d9) !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .profile-dropdown__menu {
+  padding: 5px 4px 2px !important;
+  border-top-color: var(--ap-border, #eee9f4) !important;
+  background: transparent !important;
+}
+.autoprime-portal .marketplace-dashboard-page .profile-dropdown__menu button {
+  color: var(--ap-text, #51495c) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .profile-dropdown__menu button:hover,
+.autoprime-portal .marketplace-dashboard-page .profile-dropdown__theme-btn:hover {
+  background: var(--ap-bg-soft, #f5f1ff) !important;
+}
+.autoprime-portal .marketplace-dashboard-page .profile-dropdown__item-icon {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .marketplace-header__profile,
+.autoprime-portal .marketplace-dashboard-page .marketplace-header__avatar {
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .marketplace-header__avatar {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 13px !important;
+  font-weight: 750 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .profile-dropdown button:focus-visible,
+.autoprime-portal .marketplace-dashboard-page .marketplace-header__profile:focus-visible {
+  outline: 2px solid var(--ap-profile-purple, #6d28d9) !important;
+  outline-offset: 2px;
+}
+.autoprime-portal .marketplace-dashboard-page--dark {
+  --ap-profile-purple: #c4b5fd;
+  --ap-profile-purple-soft: #36264e;
+}
+.autoprime-portal .marketplace-dashboard-page--dark .profile-dropdown__settings {
+  background: var(--ap-surface, #241c35) !important;
+  color: var(--ap-profile-purple) !important;
+}
+@media (max-width: 620px) {
+  .autoprime-portal .marketplace-dashboard-page .marketplace-header__profile {
+    justify-content: center !important;
+    padding: 0 !important;
+  }
+  .autoprime-portal .marketplace-dashboard-page .profile-dropdown {
+    position: fixed !important;
+    top: 72px !important;
+    right: 12px !important;
+    left: auto !important;
+    width: min(340px, calc(100vw - 24px)) !important;
+  }
+}
+
+
+/* Keep the admin heading readable regardless of the active date filter. */
+.autoprime-portal .super-admin-shell .ebay-dashboard__header {
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 14px 22px !important;
+}
+.autoprime-portal .super-admin-shell .ebay-dashboard__welcome {
+  flex: 1 1 280px !important;
+  min-width: 0 !important;
+}
+.autoprime-portal .super-admin-shell .ebay-dashboard__header-right {
+  flex: 0 1 auto !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  flex-wrap: wrap !important;
+}
+.autoprime-portal .super-admin-shell .ebay-dashboard__header-right .ebay-date-filter {
+  max-width: 100%;
+  min-width: 0;
+}
+.autoprime-portal .super-admin-shell .ebay-dashboard__header-right .ebay-date-button > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.autoprime-portal .super-admin-shell .ebay-dashboard__header-right .ebay-date-button {
+  max-width: 100%;
+}
+
+/* Native dialog uses the browser top layer, above the portal header and sidebar. */
+.autoprime-portal .super-admin-shell .admin-date-range-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(480px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  box-sizing: border-box;
+  border: 1px solid var(--ap-border, #e9e4f2);
+  border-radius: 14px;
+  background: var(--ap-surface, #fff);
+  color: var(--ap-text, #171230);
+  box-shadow: none;
+}
+.autoprime-portal .super-admin-shell .admin-date-range-dialog:not([open]) {
+  display: none !important;
+}
+.autoprime-portal .super-admin-shell .admin-date-range-dialog::backdrop {
+  background: rgba(23, 18, 48, .38);
+}
+.autoprime-portal .super-admin-shell .admin-date-range-dialog form {
+  margin: 0;
+}
+.autoprime-portal .super-admin-shell .admin-date-range-dialog__head {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 32px;
+  align-items: start;
+  gap: 12px;
+  padding: 20px;
+  border-bottom: 1px solid var(--ap-border, #e9e4f2);
+}
+.autoprime-portal .super-admin-shell .admin-date-range-dialog__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--ap-accent-soft, #f5f1ff);
+  color: var(--ap-accent, #6d28d9);
+}
+.autoprime-portal .super-admin-shell .admin-date-range-dialog__icon svg {
+  width: 20px;
+  height: 20px;
+}
+.autoprime-portal .super-admin-shell .admin-date-range-dialog__head h2 {
+  margin: 0 0 5px;
+  font-size: 17px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+.autoprime-portal .super-admin-shell .admin-date-range-dialog__head p {
+  margin: 0;
+  color: var(--ap-muted, #67627a);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.autoprime-portal .super-admin-shell .admin-date-range-dialog__close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--ap-border, #e9e4f2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ap-muted, #67627a);
+  box-shadow: none !important;
+  cursor: pointer;
+}
+.autoprime-portal .super-admin-shell .admin-date-range-dialog__close svg {
+  width: 16px;
+  height: 16px;
+}
+.autoprime-portal .super-admin-shell .admin-date-range-dialog__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 16px;
+  padding: 20px;
+}
+.autoprime-portal .super-admin-shell .admin-date-range-dialog__fields label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 650;
+}
+.autoprime-portal .super-admin-shell .admin-date-range-dialog__fields input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 42px;
+  padding: 0 10px;
+  border: 1px solid var(--ap-border-strong, #ddd3ec);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ap-text, #171230);
+  color-scheme: light;
+  font: inherit;
+}
+.autoprime-portal .super-admin-shell .admin-date-range-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--ap-border, #e9e4f2);
+}
+.autoprime-portal .super-admin-shell .admin-date-range-dialog__actions button {
+  min-height: 38px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+.autoprime-portal .super-admin-shell .admin-date-range-dialog__cancel {
+  border: 1px solid var(--ap-border-strong, #ddd3ec);
+  background: #fff;
+  color: var(--ap-text, #171230);
+}
+.autoprime-portal .super-admin-shell .admin-date-range-dialog__apply {
+  border: 1px solid transparent;
+  background: var(--ap-accent, #6d28d9);
+  color: #fff;
+}
+.autoprime-portal .super-admin-shell .admin-date-range-dialog :is(button, input):focus-visible {
+  outline: 2px solid var(--ap-accent, #6d28d9);
+  outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  .autoprime-portal .super-admin-shell .ebay-dashboard__welcome {
+    flex: 0 1 auto !important;
+    width: 100%;
+  }
+}
+
+
+/* Keep the plan details shortcut content aligned with the modal fields. */
+.autoprime-portal .super-admin-shell .admin-clients-modal__plan-shortcut > .admin-page__btn {
+  justify-content: flex-start !important;
+  text-align: left !important;
+  gap: 8px !important;
+  padding-inline: 14px !important;
+}
+.autoprime-portal .super-admin-shell .admin-clients-modal__plan-shortcut > .admin-page__btn > svg {
+  flex-shrink: 0;
+}
+.autoprime-portal .super-admin-shell .admin-clients-modal__plan-shortcut > .admin-page__btn > span {
+  min-width: 0;
+  white-space: normal;
+  text-align: left;
+}
+
+
+/* Shared Super Admin filters. Every field has a bounded track, identical
+   control height and the same inset search icon. Counts never occupy a filter
+   column; wide rows collapse to balanced groups based on actual page width. */
+.autoprime-portal .super-admin-shell .admin-page:has(> .admin-filters-bar) {
+  container-type: inline-size;
+  container-name: admin-filter-layout;
+}
+.autoprime-portal .super-admin-shell .admin-clients-page__toolbar.admin-filters-bar {
+  --admin-filter-height: 42px;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  align-items: end !important;
+  gap: 12px 14px !important;
+  min-width: 0 !important;
+  padding: 16px 18px !important;
+}
+.autoprime-portal .super-admin-shell .admin-filters-bar > :is(.admin-filters-bar__field, .admin-clients-page__search) {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+.autoprime-portal .super-admin-shell .admin-filters-bar :is(.admin-clients-page__search-label, .admin-filters-bar__field > span:not(.admin-clients-page__search-input-wrap)) {
+  color: var(--ap-muted, #67627a) !important;
+  font-size: 11px !important;
+  line-height: 16px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.autoprime-portal .super-admin-shell .admin-filters-bar .admin-clients-page__search-input-wrap {
+  display: block !important;
+  position: relative;
+  width: 100%;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+}
+.autoprime-portal .super-admin-shell .admin-filters-bar .admin-clients-page__search-input-wrap > svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  z-index: 1;
+  color: var(--ap-muted, #67627a);
+  pointer-events: none;
+}
+.autoprime-portal .super-admin-shell .admin-filters-bar :is(.admin-filters-bar__field, .admin-clients-page__search) :is(input, select) {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: var(--admin-filter-height, 42px) !important;
+  min-height: var(--admin-filter-height, 42px) !important;
+  margin: 0 !important;
+  padding-inline: 10px !important;
+  border-radius: 9px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: normal !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .super-admin-shell .admin-filters-bar .admin-filters-bar__field select {
+  padding-inline-end: 24px !important;
+  text-overflow: ellipsis;
+}
+.autoprime-portal .super-admin-shell .admin-filters-bar .admin-clients-page__search-input-wrap > input {
+  padding-inline-start: 36px !important;
+}
+.autoprime-portal .super-admin-shell .admin-filters-bar > .admin-clients-page__count {
+  grid-column: 1 / -1;
+  justify-self: end;
+  min-height: 0 !important;
+  margin: 0 !important;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.autoprime-portal .super-admin-shell .admin-listings-filters.admin-filters-bar {
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+}
+.autoprime-portal .super-admin-shell .admin-orders-filters.admin-filters-bar {
+  grid-template-columns: minmax(0, 1.2fr) repeat(4, minmax(0, 1fr)) repeat(2, minmax(0, 1.05fr)) !important;
+}
+.autoprime-portal .super-admin-shell .admin-clients-filters.admin-filters-bar {
+  grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)) !important;
+}
+.autoprime-portal .super-admin-shell .admin-users-filters.admin-filters-bar {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) !important;
+}
+.autoprime-portal .super-admin-shell .admin-deposits-filters.admin-filters-bar {
+  grid-template-columns: minmax(0, 240px) minmax(0, 1fr) !important;
+}
+.autoprime-portal .super-admin-shell .admin-deposits-filters > .admin-clients-page__count {
+  grid-column: auto;
+  align-self: end;
+  padding-bottom: 10px;
+}
+.autoprime-portal .super-admin-shell .admin-support-filters.admin-filters-bar {
+  grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr)) !important;
+}
+.autoprime-portal .super-admin-shell .admin-support-filters > .support-status-filter {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px;
+  margin: 0 !important;
+  min-width: 0;
+}
+@container admin-filter-layout (max-width: 1180px) {
+  .autoprime-portal .super-admin-shell .admin-orders-filters.admin-filters-bar {
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+  }
+  .autoprime-portal .super-admin-shell .admin-orders-filters > .admin-filters-bar__field {
+    grid-column: span 3;
+  }
+  .autoprime-portal .super-admin-shell .admin-orders-filters > .admin-filters-bar__field:nth-child(n+5) {
+    grid-column: span 4;
+  }
+}
+@container admin-filter-layout (max-width: 860px) {
+  .autoprime-portal .super-admin-shell .admin-listings-filters.admin-filters-bar {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  .autoprime-portal .super-admin-shell .admin-clients-filters.admin-filters-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@container admin-filter-layout (max-width: 690px) {
+  .autoprime-portal .super-admin-shell .admin-orders-filters.admin-filters-bar {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+  .autoprime-portal .super-admin-shell .admin-orders-filters > .admin-filters-bar__field {
+    grid-column: span 3;
+  }
+  .autoprime-portal .super-admin-shell .admin-orders-filters > .admin-filters-bar__field:nth-child(5) {
+    grid-column: 1 / -1;
+  }
+  .autoprime-portal .super-admin-shell .admin-orders-filters > .admin-filters-bar__field:nth-child(n+6) {
+    grid-column: span 3;
+  }
+  .autoprime-portal .super-admin-shell .admin-support-filters.admin-filters-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .autoprime-portal .super-admin-shell .admin-support-filters > .admin-clients-page__search {
+    grid-column: 1 / -1;
+  }
+  .autoprime-portal .super-admin-shell .admin-support-filters > .support-status-filter {
+    grid-row: auto;
+    order: 1;
+  }
+  .autoprime-portal .super-admin-shell .admin-support-filters > .admin-clients-page__count {
+    order: 2;
+  }
+}
+@container admin-filter-layout (max-width: 530px) {
+  .autoprime-portal .super-admin-shell .admin-listings-filters.admin-filters-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .autoprime-portal .super-admin-shell .admin-users-filters.admin-filters-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@container admin-filter-layout (max-width: 340px) {
+  .autoprime-portal .super-admin-shell .admin-clients-page__toolbar.admin-filters-bar:is(
+    .admin-clients-filters, .admin-listings-filters, .admin-orders-filters,
+    .admin-users-filters, .admin-deposits-filters, .admin-support-filters
+  ) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .autoprime-portal .super-admin-shell .admin-orders-filters > .admin-filters-bar__field:nth-child(n) {
+    grid-column: 1 / -1;
+  }
+}
+
+
+/* Plans management: aligned header actions, flat tabs, compact summary. */
+.autoprime-portal .super-admin-shell .admin-plans-page--ref {
+  container-type: inline-size;
+  container-name: admin-plans-layout;
+  min-width: 0;
+}
+.autoprime-portal .super-admin-shell .admin-plans-page--ref .admin-plans-page__ref-shell {
+  gap: 16px !important;
+  min-width: 0 !important;
+}
+.autoprime-portal .super-admin-shell .admin-plans-page--ref .admin-plans-page__ref-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 16px 24px !important;
+}
+.autoprime-portal .super-admin-shell .admin-plans-page__ref-head > div:first-child {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.autoprime-portal .super-admin-shell .admin-plans-page__header-actions {
+  display: flex !important;
+  flex: 0 1 auto;
+  gap: 8px !important;
+  align-items: center !important;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+.autoprime-portal .super-admin-shell .admin-plans-page__header-actions > .admin-page__btn {
+  min-height: 40px !important;
+  height: auto !important;
+  padding: 9px 14px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  border-radius: 9px !important;
+  font-size: 13px !important;
+  font-weight: 650 !important;
+  box-shadow: none !important;
+  max-width: 100%;
+  white-space: normal !important;
+}
+.autoprime-portal .super-admin-shell .admin-plans-page__header-actions > .admin-page__btn--ghost {
+  border: 1px solid var(--ap-border-strong, #ddd3ec) !important;
+  background: var(--ap-surface, #fff) !important;
+  color: var(--ap-text, #171230) !important;
+}
+.autoprime-portal .super-admin-shell .admin-plans-page__header-actions > .admin-page__btn--primary {
+  background: var(--ap-accent, #6d28d9) !important;
+  color: #fff !important;
+}
+.autoprime-portal .super-admin-shell .admin-plans-page--ref .admin-plans-page__ref-toolbar {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch !important;
+  gap: 12px !important;
+  padding: 12px !important;
+  border: 1px solid var(--ap-border, #e9e4f2) !important;
+  border-radius: 12px !important;
+  background: var(--ap-surface, #fff) !important;
+  box-shadow: none !important;
+  min-width: 0;
+}
+.autoprime-portal .super-admin-shell .admin-plans-page--ref .admin-plans-page__tabs {
+  display: grid !important;
+  grid-template-columns: .65fr 1.4fr 1.25fr 1.1fr;
+  gap: 6px !important;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid var(--ap-border, #e9e4f2);
+  border-radius: 9px;
+  background: var(--ap-bg-soft, #faf9ff);
+}
+.autoprime-portal .super-admin-shell .admin-plans-page--ref .admin-plans-page__tab {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  min-height: 38px !important;
+  height: auto !important;
+  padding: 8px 10px !important;
+  border: 1px solid transparent !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  color: var(--ap-muted, #67627a) !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  text-align: center;
+  line-height: 1.35 !important;
+  white-space: normal !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.autoprime-portal .super-admin-shell .admin-plans-page--ref .admin-plans-page__tab.is-active {
+  background: var(--ap-accent-soft, #f1ebff) !important;
+  color: var(--ap-accent, #6d28d9) !important;
+  border-color: var(--ap-border-strong, #ddd3ec) !important;
+}
+.autoprime-portal .super-admin-shell .admin-plans-page--ref .admin-plans-page__tab:hover:not(.is-active) {
+  background: var(--ap-surface, #fff) !important;
+  color: var(--ap-text, #171230) !important;
+}
+.autoprime-portal .super-admin-shell .admin-plans-page--ref :is(.admin-plans-page__tab, .admin-page__btn) > svg {
+  flex-shrink: 0;
+}
+.autoprime-portal .super-admin-shell .admin-plans-page--ref .admin-plans-page__toolbar-right {
+  display: block !important;
+  min-width: 0;
+}
+.autoprime-portal .super-admin-shell .admin-plans-page--ref .admin-plans-page__ref-stats {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.8fr);
+  align-items: stretch !important;
+  gap: 8px !important;
+  min-width: 0;
+}
+.autoprime-portal .super-admin-shell .admin-plans-page__stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 9px 12px;
+  min-width: 0;
+  background: var(--ap-bg-soft, #faf9ff);
+  border: 1px solid var(--ap-border, #e9e4f2);
+  border-radius: 8px;
+}
+.autoprime-portal .super-admin-shell .admin-plans-page__stat > span {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--ap-muted, #67627a);
+}
+.autoprime-portal .super-admin-shell .admin-plans-page__stat > strong {
+  font-size: 18px !important;
+  line-height: 1.15;
+  font-weight: 750 !important;
+  font-variant-numeric: tabular-nums;
+  color: var(--ap-text, #171230) !important;
+}
+.autoprime-portal .super-admin-shell .admin-plans-page--ref .admin-plans-page__signfree-note {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 7px !important;
+  min-width: 0;
+  padding: 10px 12px !important;
+  border-radius: 8px !important;
+  font-size: 11.5px !important;
+  line-height: 1.4;
+  white-space: normal !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .super-admin-shell .admin-plans-page__signfree-note > svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.autoprime-portal .super-admin-shell .admin-plans-page__signfree-note > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.autoprime-portal .super-admin-shell .admin-plans-page--ref .admin-plans-page__tab:focus-visible,
+.autoprime-portal .super-admin-shell .admin-plans-page__header-actions > button:focus-visible {
+  outline: 2px solid var(--ap-accent, #6d28d9) !important;
+  outline-offset: 2px;
+}
+@container admin-plans-layout (max-width: 760px) {
+  .autoprime-portal .super-admin-shell .admin-plans-page--ref .admin-plans-page__ref-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .autoprime-portal .super-admin-shell .admin-plans-page--ref .admin-plans-page__signfree-note {
+    grid-column: 1 / -1;
+  }
+}
+@container admin-plans-layout (max-width: 520px) {
+  .autoprime-portal .super-admin-shell .admin-plans-page--ref .admin-plans-page__tabs,
+  .autoprime-portal .super-admin-shell .admin-plans-page--ref .admin-plans-page__ref-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .autoprime-portal .super-admin-shell .admin-plans-page__header-actions {
+    width: 100%;
+  }
+  .autoprime-portal .super-admin-shell .admin-plans-page__header-actions > .admin-page__btn {
+    flex: 1 1 auto;
+  }
+}
+
+
+/* Shared admin checkbox rows: never let the form field grid separate the
+   checkbox from its label. Keep longer descriptions wrapped alongside it. */
+.autoprime-portal .super-admin-shell label.admin-modal__checkbox:has(> input[type="checkbox"]) {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 9px !important;
+  min-width: 0 !important;
+  text-align: left !important;
+  cursor: pointer;
+}
+.autoprime-portal .super-admin-shell label.admin-modal__checkbox > input[type="checkbox"] {
+  position: static !important;
+  flex: 0 0 16px !important;
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  min-height: 16px !important;
+  max-width: 16px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  align-self: center !important;
+  accent-color: var(--ap-accent, #6d28d9);
+  cursor: pointer;
+}
+.autoprime-portal .super-admin-shell label.admin-modal__checkbox > span {
+  display: block !important;
+  min-width: 0;
+  margin: 0 !important;
+  text-align: left !important;
+  line-height: 1.45 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+
+
+/* Curated product tables: reserve space for product thumbnails and names,
+   and keep metadata columns compact. Shared by Trending and Hand-Picked. */
+.autoprime-portal .super-admin-shell .admin-curated-page .admin-page__hero {
+  align-items: center !important;
+  gap: 12px 20px !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-page .admin-page__hero > div {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.autoprime-portal .super-admin-shell .admin-curated-page .admin-page__hero p {
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+  max-width: none !important;
+  color: var(--ap-muted, #67627a) !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-page .admin-clients-page__table {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow-x: auto !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-table {
+  width: 100% !important;
+  min-width: 790px !important;
+  table-layout: fixed !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-table :is(th, td) {
+  box-sizing: border-box !important;
+  vertical-align: middle !important;
+  padding: 10px 12px !important;
+  border-radius: 0 !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-table :is(th.admin-curated-table__col-product, td.admin-curated-table__cell-product) {
+  width: auto !important;
+  min-width: 0 !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-table :is(th.admin-curated-table__col-category, td.admin-curated-table__cell-category) {
+  width: 110px !important;
+  min-width: 0 !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-table :is(th.admin-curated-table__col-country, td.admin-curated-table__cell-country) {
+  width: 85px !important;
+  min-width: 0 !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-table :is(th.admin-curated-table__col-price, td.admin-curated-table__cell-price) {
+  width: 110px !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  white-space: nowrap !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-table :is(th.admin-curated-table__col-sort, td.admin-curated-table__cell-sort) {
+  width: 65px !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-table :is(th.admin-curated-table__col-status, td.admin-curated-table__cell-status) {
+  width: 100px !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-table :is(th.admin-curated-table__col-actions, td.admin-curated-table__cell-actions) {
+  width: 96px !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-table .admin-curated-page__product {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-table .admin-curated-page__product > .admin-curated-page__product-img-link {
+  display: block !important;
+  flex: 0 0 52px !important;
+  width: 52px !important;
+  min-width: 52px !important;
+  max-width: 52px !important;
+  height: 52px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden;
+  border-radius: 7px !important;
+  line-height: 0 !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-table .admin-curated-page__product img {
+  display: block !important;
+  flex: 0 0 52px !important;
+  width: 52px !important;
+  min-width: 52px !important;
+  max-width: 52px !important;
+  height: 52px !important;
+  min-height: 52px !important;
+  max-height: 52px !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  border-radius: 7px !important;
+  background: #f8f7fb !important;
+  margin: 0 !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-table .admin-curated-page__product > :is(.admin-curated-page__product-title, .admin-curated-page__product-link) {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  white-space: normal !important;
+  word-break: normal !important;
+  line-break: auto !important;
+  overflow-wrap: anywhere !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-table .admin-curated-table__text-wrap {
+  word-break: normal !important;
+  line-break: auto !important;
+  overflow-wrap: anywhere !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-table .admin-clients-page__actions {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  justify-content: flex-end !important;
+  gap: 5px !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-table .admin-clients-page__actions > button {
+  flex: 0 0 30px !important;
+  width: 30px !important;
+  min-width: 30px !important;
+  height: 30px !important;
+}
+
+
+/* Trending and hand-picked product editors: keep the URL input full-width,
+   place its Fetch action below it, and use a consistent field baseline. */
+.autoprime-portal .super-admin-shell .admin-curated-modal .admin-modal__grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px !important;
+  align-items: start !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-modal .admin-modal__grid > .marketplace-settings__field {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-modal .admin-modal__grid > .marketplace-settings__field > :is(span, label) {
+  margin: 0 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+  color: var(--ap-text, #475569) !important;
+  text-align: left !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-modal .admin-curated-page__resolve-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  align-items: start !important;
+  gap: 8px !important;
+  min-width: 0;
+  width: 100%;
+}
+.autoprime-portal .super-admin-shell .admin-curated-modal .admin-modal__grid :is(input, select, textarea).marketplace-settings__control {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 10px 12px !important;
+  border-radius: 9px !important;
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-modal .admin-modal__grid :is(input, select).marketplace-settings__control {
+  height: 42px !important;
+  min-height: 42px !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-modal .admin-modal__grid select.marketplace-settings__control {
+  padding-inline-end: 28px !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-modal .admin-curated-page__resolve-row textarea.marketplace-settings__control {
+  min-height: 96px !important;
+  height: auto !important;
+  resize: vertical;
+}
+.autoprime-portal .super-admin-shell .admin-curated-modal .admin-curated-page__resolve-row > button {
+  justify-self: end !important;
+  align-self: start !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  min-width: 94px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 14px !important;
+  gap: 7px !important;
+  border: 1px solid var(--ap-border-strong, #ddd3ec) !important;
+  border-radius: 8px !important;
+  background: var(--ap-surface, #fff) !important;
+  color: var(--ap-accent, #6d28d9) !important;
+  font-size: 13px !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-modal .admin-curated-page__resolve-row > button:hover:not(:disabled) {
+  background: var(--ap-accent-soft, #f5f1ff) !important;
+}
+.autoprime-portal .super-admin-shell .admin-curated-modal .admin-curated-page__resolve-row > button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+.autoprime-portal .super-admin-shell .admin-curated-modal .admin-curated-page__resolve-row > button svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+@media (max-width: 540px) {
+  .autoprime-portal .super-admin-shell .admin-curated-modal .admin-modal__grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+
+/* AI template editor: explicit prompt slots and equal dimension controls.
+   Shared by admin template editing and customer image generation. */
+.autoprime-portal .ai-gen-hub .ai-gen-hub__template .ai-gen-hub__prompt-table {
+  container-type: inline-size;
+  container-name: ai-prompt-layout;
+  min-width: 0 !important;
+}
+.autoprime-portal .ai-gen-hub .ai-gen-hub__template .ai-gen-hub__prompt-row {
+  display: grid !important;
+  grid-template-columns: 28px minmax(0, 1fr) max-content 34px !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 8px !important;
+  min-width: 0 !important;
+  overflow: visible !important;
+}
+.autoprime-portal .ai-gen-hub .ai-gen-hub__template .ai-gen-hub__prompt-row--no-delete {
+  grid-template-columns: 28px minmax(0, 1fr) max-content !important;
+}
+.autoprime-portal .ai-gen-hub .ai-gen-hub__template .ai-gen-hub__prompt-row > .ai-gen-hub__prompt-number {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center !important;
+  margin: 0 !important;
+  width: 28px !important;
+  height: 28px !important;
+}
+.autoprime-portal .ai-gen-hub .ai-gen-hub__template .ai-gen-hub__prompt-row > textarea {
+  grid-column: 2;
+  grid-row: 1;
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  min-height: 56px !important;
+  height: 56px !important;
+  margin: 0 !important;
+  padding: 8px 10px !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  border-radius: 8px !important;
+  resize: vertical !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .ai-gen-hub .ai-gen-hub__template .ai-gen-hub__prompt-reference {
+  grid-column: 3;
+  grid-row: 1;
+  min-width: 0;
+  max-width: 100%;
+  align-self: center;
+}
+.autoprime-portal .ai-gen-hub .ai-gen-hub__template .ai-gen-hub__prompt-reference > .ai-gen-hub__ref-picker {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  margin: 0 !important;
+}
+.autoprime-portal .ai-gen-hub .ai-gen-hub__template .ai-gen-hub__prompt-reference .ai-gen-hub__ref-trigger {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  margin: 0 !important;
+  padding: 0 8px !important;
+  white-space: nowrap !important;
+  font-size: 11px !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .ai-gen-hub .ai-gen-hub__template .ai-gen-hub__ref-trigger > :is(svg, img) {
+  flex-shrink: 0;
+}
+.autoprime-portal .ai-gen-hub .ai-gen-hub__template .ai-gen-hub__prompt-row > .ai-gen-hub__prompt-delete {
+  grid-column: 4 !important;
+  grid-row: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  align-self: center !important;
+  width: 34px !important;
+  min-width: 34px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .ai-gen-hub .ai-gen-hub__template .ai-gen-hub__prompt-delete svg {
+  width: 15px;
+  height: 15px;
+}
+@container ai-prompt-layout (max-width: 365px) {
+  .autoprime-portal .ai-gen-hub .ai-gen-hub__template .ai-gen-hub__prompt-row {
+    grid-template-columns: 28px minmax(0, 1fr) 34px !important;
+  }
+  .autoprime-portal .ai-gen-hub .ai-gen-hub__template .ai-gen-hub__prompt-row--no-delete {
+    grid-template-columns: 28px minmax(0, 1fr) !important;
+  }
+  .autoprime-portal .ai-gen-hub .ai-gen-hub__template .ai-gen-hub__prompt-reference {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+  }
+  .autoprime-portal .ai-gen-hub .ai-gen-hub__template .ai-gen-hub__prompt-row > .ai-gen-hub__prompt-delete {
+    grid-column: 3 !important;
+  }
+  .autoprime-portal .ai-gen-hub .ai-gen-hub__template .ai-gen-hub__prompt-reference .ai-gen-hub__ref-menu {
+    right: auto;
+    left: 0;
+  }
+}
+.autoprime-portal .ai-gen-hub .ai-gen-hub__template .ai-gen-hub__size-row {
+  --ai-dimension-control-height: 40px;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr) !important;
+  align-items: end !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+.autoprime-portal .ai-gen-hub .ai-gen-hub__template .ai-gen-hub__size-row > label {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  align-self: end !important;
+}
+.autoprime-portal .ai-gen-hub .ai-gen-hub__template .ai-gen-hub__size-row > label > span {
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 15px !important;
+}
+.autoprime-portal .ai-gen-hub .ai-gen-hub__template .ai-gen-hub__size-row > label > input {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: var(--ai-dimension-control-height) !important;
+  min-height: var(--ai-dimension-control-height) !important;
+  margin: 0 !important;
+  padding: 0 8px !important;
+  font-size: 13px !important;
+  border-radius: 8px !important;
+}
+.autoprime-portal .ai-gen-hub .ai-gen-hub__template .ai-gen-hub__size-row > .ai-gen-hub__link-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  align-self: end !important;
+  box-sizing: border-box !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  height: var(--ai-dimension-control-height) !important;
+  min-height: var(--ai-dimension-control-height) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+
+
+/* Platform Settings: one coherent light-theme layout, scoped to this page. */
+.autoprime-portal .super-admin-shell .admin-settings-page {
+  --settings-line: var(--ap-border, #e9e4f2);
+  --settings-surface: #fff;
+  --settings-soft: #faf8fd;
+  --settings-ink: #211a30;
+  --settings-muted: #70697d;
+  --settings-accent: #6d28d9;
+  --settings-accent-soft: #f4efff;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px !important;
+  min-width: 0;
+  container-type: inline-size;
+  container-name: platform-settings;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page > :is(.admin-page__hero, .admin-settings-page__section-nav, .admin-settings-page__card:not(.admin-settings-page__card--integration)) {
+  grid-column: 1 / -1;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-page__hero {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-page__hero h1 {
+  margin: 7px 0 5px !important;
+  font-size: clamp(22px, 2vw, 30px) !important;
+  color: var(--settings-ink) !important;
+  font-weight: 750 !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-page__hero p {
+  font-size: 13px !important;
+  color: var(--settings-muted) !important;
+  max-width: none !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page__section-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--settings-line);
+  border-radius: 12px;
+  background: var(--settings-surface);
+}
+.autoprime-portal .super-admin-shell .admin-settings-page__section-nav > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--settings-soft);
+  color: var(--settings-accent);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.4;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page__section-nav > button:hover {
+  background: var(--settings-accent-soft);
+  border-color: var(--settings-line);
+}
+.autoprime-portal .super-admin-shell .admin-settings-page__section-nav svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-page__card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box;
+  padding: clamp(14px, 1.6vw, 22px) !important;
+  margin: 0 !important;
+  border: 1px solid var(--settings-line) !important;
+  border-radius: 13px !important;
+  background: var(--settings-surface) !important;
+  box-shadow: none !important;
+  scroll-margin-top: 90px;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page__card-head {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 12px !important;
+  padding: 0 0 14px !important;
+  margin: 0 0 16px !important;
+  border-bottom: 1px solid var(--settings-line);
+}
+.autoprime-portal .super-admin-shell .admin-settings-page__card-head > div:last-child {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page__card-head h2 {
+  font-size: 16px !important;
+  font-weight: 750 !important;
+  color: var(--settings-ink) !important;
+  line-height: 1.35 !important;
+  margin: 0 0 5px !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page__card-head p {
+  max-width: none !important;
+  font-size: 12px !important;
+  line-height: 1.55 !important;
+  color: var(--settings-muted) !important;
+  margin: 0 !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page :is(.admin-settings-page__icon-wrap, .admin-settings-addon__icon) {
+  display: grid !important;
+  place-items: center !important;
+  width: 40px !important;
+  height: 40px !important;
+  flex: 0 0 40px !important;
+  border-radius: 9px !important;
+  background: var(--settings-accent-soft) !important;
+  color: var(--settings-accent) !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page :is(.admin-settings-page__icon-wrap, .admin-settings-addon__icon) svg {
+  width: 20px;
+  height: 20px;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-page__status {
+  display: grid !important;
+  gap: 12px !important;
+  min-width: 0;
+  flex: 1;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-page__status-row {
+  display: flex !important;
+  gap: 9px !important;
+  padding: 11px 12px !important;
+  margin: 0 !important;
+  border: 1px solid var(--settings-line);
+  border-radius: 8px;
+  background: var(--settings-soft);
+  min-width: 0;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page__status-row > svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin-top: 2px;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page__status-row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page__status-row strong {
+  font-size: 13px;
+  color: var(--settings-ink) !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page :is(.admin-settings-page__meta, .admin-settings-page__status-row span) {
+  font-size: 12px !important;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page__card--integration .admin-settings-page__status > button {
+  justify-self: start;
+  align-self: end;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-page__loading {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--settings-muted);
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-page__alert {
+  font-size: 12px !important;
+  overflow-wrap: anywhere;
+  margin: 0 0 12px !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page__body {
+  min-width: 0;
+  padding: 0 !important;
+  display: grid;
+  gap: 14px;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page :is(.admin-settings-ai-form, .admin-settings-ai-field) {
+  display: grid !important;
+  align-content: start !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-form {
+  gap: 14px !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-field {
+  gap: 6px !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page :is(.admin-settings-ai-grid, .admin-settings-addon__grid) {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-items: start !important;
+  gap: 14px !important;
+  min-width: 0;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page__card--addons .admin-settings-addon__grid > .admin-settings-ai-field:only-child,
+.autoprime-portal .super-admin-shell .admin-settings-page__card--addons .admin-settings-addon__grid > .admin-settings-ai-field:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-label-row {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center !important;
+  justify-content: space-between;
+  gap: 5px;
+  min-width: 0;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-label {
+  display: block !important;
+  margin: 0 !important;
+  color: var(--settings-ink) !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  line-height: 1.4;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-help {
+  font-size: 11.5px !important;
+  line-height: 1.5 !important;
+  color: var(--settings-muted) !important;
+  margin: 0 !important;
+  overflow-wrap: anywhere;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page :is(.admin-settings-ai-input-wrap, .admin-settings-ai-select-wrap) {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  min-width: 0 !important;
+  width: 100%;
+  margin: 0 !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page :is(.admin-settings-ai-input, .admin-settings-ai-select, #legal-doc-content) {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  border: 1px solid var(--settings-line) !important;
+  border-radius: 8px !important;
+  background: var(--settings-surface) !important;
+  color: var(--settings-ink) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page :is(.admin-settings-ai-input, .admin-settings-ai-select) {
+  height: 42px !important;
+  min-height: 42px !important;
+  padding: 0 12px !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-input-wrap > input {
+  padding-inline-start: 36px !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-input-wrap > input#openai-key-input {
+  padding-inline-end: 40px !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-select {
+  appearance: none;
+  padding-inline-end: 32px !important;
+  text-overflow: ellipsis;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page :is(.admin-settings-ai-input-icon, .admin-settings-ai-select-arrow) {
+  position: absolute !important;
+  inset-block-start: 50% !important;
+  transform: translateY(-50%) !important;
+  display: grid !important;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin: 0 !important;
+  color: var(--settings-accent) !important;
+  pointer-events: none;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-input-icon { inset-inline-start: 11px !important; }
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-select-arrow { inset-inline-end: 10px !important; }
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-input-icon svg {
+  color: var(--settings-accent) !important;
+  width: 16px;
+  height: 16px;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-eye-btn {
+  position: absolute !important;
+  inset-inline-end: 5px !important;
+  inset-block-start: 5px !important;
+  transform: none !important;
+  display: grid !important;
+  place-items: center;
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 6px;
+  background: transparent !important;
+  color: var(--settings-muted) !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-input-wrap:has(> .admin-settings-ai-unit) {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 !important;
+  border: 1px solid var(--settings-line);
+  border-radius: 8px;
+  background: #fff;
+  box-sizing: border-box;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-input-wrap:has(> .admin-settings-ai-unit) > input {
+  border: 0 !important;
+  border-radius: 8px 0 0 8px !important;
+  padding-inline-end: 4px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-unit {
+  position: static !important;
+  display: block;
+  margin-inline-end: 6px;
+  padding: 4px 7px;
+  background: var(--settings-accent-soft);
+  color: var(--settings-accent);
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-input-wrap:focus-within {
+  outline: 2px solid #c7b2ed;
+  outline-offset: 1px;
+  border-radius: 8px;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page :is(.admin-settings-ai-input, .admin-settings-ai-select, #legal-doc-content, button, a):focus-visible {
+  outline: 2px solid #b99be8 !important;
+  outline-offset: 2px;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-input-wrap:has(> .admin-settings-ai-unit) > input:focus-visible {
+  outline: none !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-preview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-preview > div {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 12px;
+  min-width: 0;
+  border: 1px solid var(--settings-line);
+  border-radius: 8px;
+  background: var(--settings-soft);
+  overflow-wrap: anywhere;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-preview strong {
+  color: var(--settings-accent) !important;
+  font-size: 16px !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-addon {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  min-width: 0;
+  border: 1px solid var(--settings-line);
+  border-radius: 10px;
+  background: var(--settings-soft);
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-addon__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  min-width: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--settings-line);
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-addon__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-addon__title > div:last-child {
+  min-width: 0;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-addon__title h3 {
+  color: var(--settings-ink) !important;
+  font-size: 14px !important;
+  line-height: 1.4;
+  margin: 0 0 3px !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-addon__title span {
+  color: var(--settings-muted) !important;
+  font-size: 11.5px !important;
+  line-height: 1.5;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-addon__toggle {
+  display: inline-flex !important;
+  align-items: center !important;
+  flex-direction: row !important;
+  gap: 8px !important;
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--settings-line);
+  background: #fff;
+  color: var(--settings-ink);
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  max-width: 100%;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-addon__toggle > input {
+  width: 16px !important;
+  min-width: 16px !important;
+  height: 16px !important;
+  flex: 0 0 16px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  accent-color: var(--settings-accent) !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-actions {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  border-top: 1px solid var(--settings-line);
+  padding: 14px 0 0 !important;
+  margin: 0 !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-page__btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 40px !important;
+  height: auto !important;
+  gap: 7px !important;
+  padding: 9px 14px !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  line-height: 1.4 !important;
+  white-space: normal !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-page__btn > svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-page__btn--primary {
+  background: var(--settings-accent) !important;
+  color: #fff !important;
+  border: 1px solid var(--settings-accent) !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-page__btn--ghost {
+  background: #fff !important;
+  border: 1px solid var(--settings-line) !important;
+  color: var(--settings-ink) !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-page__btn--danger {
+  color: #b42336 !important;
+  background: #fff5f6 !important;
+  border: 1px solid #f2cdd3 !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-page__btn:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-legal__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page :is(.admin-settings-legal__tabs, .admin-settings-legal__tools) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-legal__tabs {
+  padding: 4px;
+  border-radius: 9px;
+  background: var(--settings-soft);
+  border: 1px solid var(--settings-line);
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-legal__tabs .admin-page__btn {
+  min-height: 34px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--settings-muted) !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-legal__tabs .admin-page__btn[aria-pressed="true"] {
+  background: var(--settings-accent-soft) !important;
+  color: var(--settings-accent) !important;
+  border-color: var(--settings-line) !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page #legal-doc-content {
+  min-height: 320px !important;
+  padding: 14px !important;
+  line-height: 1.65 !important;
+}
+@container platform-settings (max-width: 620px) {
+  .autoprime-portal .super-admin-shell .admin-settings-page__card--integration {
+    grid-column: 1 / -1;
+  }
+  .autoprime-portal .super-admin-shell .admin-settings-page__section-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .autoprime-portal .super-admin-shell .admin-settings-page :is(.admin-settings-ai-grid, .admin-settings-addon__grid, .admin-settings-ai-preview) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-actions {
+    justify-content: stretch !important;
+  }
+  .autoprime-portal .super-admin-shell .admin-settings-page .admin-settings-ai-actions > button {
+    flex: 1 1 140px;
+  }
+}
+
+
+/* Settings form width: legacy form constraints must not leave a blank
+   column inside the full-width AI and legal cards. */
+.autoprime-portal .super-admin-shell .admin-settings-page :is(#platform-settings-ai, #platform-settings-legal) > :is(.admin-settings-page__status, .admin-settings-page__body),
+.autoprime-portal .super-admin-shell .admin-settings-page :is(#platform-settings-ai, #platform-settings-legal) .admin-settings-ai-form {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  justify-self: stretch !important;
+  align-self: stretch !important;
+  justify-items: stretch !important;
+  margin-inline: 0 !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page :is(#platform-settings-ai, #platform-settings-legal) .admin-settings-ai-form > *,
+.autoprime-portal .super-admin-shell .admin-settings-page :is(#platform-settings-ai, #platform-settings-legal) .admin-settings-ai-grid > .admin-settings-ai-field {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  justify-self: stretch !important;
+  margin-inline: 0 !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page :is(#platform-settings-ai, #platform-settings-legal) .admin-settings-ai-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 14px 16px !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page :is(#platform-settings-ai, #platform-settings-legal) .admin-settings-ai-field {
+  justify-items: stretch !important;
+  align-content: start !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page :is(#platform-settings-ai, #platform-settings-legal) .admin-settings-ai-label-row {
+  width: 100% !important;
+  max-width: none !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page #platform-settings-legal :is(#legal-doc-title, #legal-doc-content) {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  justify-self: stretch !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page #platform-settings-legal .admin-settings-ai-help {
+  max-width: none !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page :is(#platform-settings-ai, #platform-settings-addons) .admin-settings-ai-input-wrap:has(> .admin-settings-ai-unit) {
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  border: 1px solid var(--settings-line) !important;
+  border-radius: 8px !important;
+  align-items: center !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page :is(#platform-settings-ai, #platform-settings-addons) .admin-settings-ai-input-wrap:has(> .admin-settings-ai-unit) > input.admin-settings-ai-input {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  min-width: 0 !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding-inline: 36px 6px !important;
+}
+.autoprime-portal .super-admin-shell .admin-settings-page :is(#platform-settings-ai, #platform-settings-addons) .admin-settings-ai-input-wrap > .admin-settings-ai-unit {
+  align-self: center !important;
+  justify-self: end !important;
+  margin: 0 7px 0 0 !important;
+  white-space: nowrap;
+}
+@container platform-settings (max-width: 620px) {
+  .autoprime-portal .super-admin-shell .admin-settings-page :is(#platform-settings-ai, #platform-settings-legal) .admin-settings-ai-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+
+/* Customer dashboard recent activity: compact, aligned event list.
+   Keep the admin signups and activity-mix cards untouched. */
+.autoprime-portal .ebay-dashboard .customer-recent-activity {
+  min-height: 0 !important;
+  min-width: 0 !important;
+  align-self: start;
+  container-type: inline-size;
+  container-name: recent-activity;
+}
+.autoprime-portal .ebay-dashboard .customer-recent-activity > .ebay-card__header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap;
+  gap: 10px !important;
+  padding: 16px !important;
+  border-bottom: 1px solid var(--ap-border, #e9e4f2) !important;
+  margin: 0 !important;
+}
+.autoprime-portal .ebay-dashboard .customer-recent-activity .ebay-card__title-row {
+  flex: 1 1 170px;
+  min-width: 0;
+  gap: 10px !important;
+  align-items: center !important;
+}
+.autoprime-portal .ebay-dashboard .customer-recent-activity .ebay-card__title-row > div {
+  min-width: 0;
+}
+.autoprime-portal .ebay-dashboard .customer-recent-activity .ebay-card__title-row h2 {
+  font-size: 16px !important;
+  line-height: 1.3 !important;
+}
+.autoprime-portal .ebay-dashboard .customer-recent-activity .ebay-card__title-row p {
+  font-size: 11.5px !important;
+  line-height: 1.4 !important;
+}
+.autoprime-portal .ebay-dashboard .customer-recent-activity .ebay-view-all {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: 6px 9px !important;
+  border-radius: 6px !important;
+  font-size: 12px !important;
+}
+.autoprime-portal .ebay-dashboard .customer-recent-activity .ebay-view-all:hover {
+  background: var(--ap-ui-purple-soft, #f4efff) !important;
+}
+.autoprime-portal .ebay-dashboard .customer-recent-activity .ebay-activity-list {
+  padding: 0 12px 8px !important;
+  min-width: 0 !important;
+}
+.autoprime-portal .ebay-dashboard .customer-recent-activity .ebay-activity-row {
+  display: grid !important;
+  grid-template-columns: 32px minmax(0, 1fr) !important;
+  align-items: start !important;
+  gap: 10px !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 12px 4px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ap-border, #eeeaf4) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-align: left !important;
+}
+.autoprime-portal .ebay-dashboard .customer-recent-activity .ebay-activity-row:last-child {
+  border-bottom: 0 !important;
+}
+.autoprime-portal .ebay-dashboard .customer-recent-activity .ebay-activity-row::after {
+  content: none !important;
+  display: none !important;
+}
+.autoprime-portal .ebay-dashboard .customer-recent-activity .ebay-activity-row:hover {
+  background: #faf8fd !important;
+  border-radius: 6px !important;
+}
+.autoprime-portal .ebay-dashboard .customer-recent-activity .ebay-activity-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 32px !important;
+  height: 32px !important;
+  margin: 0 !important;
+  border-radius: 8px !important;
+  background: var(--ap-ui-purple-soft, #f4efff) !important;
+  color: var(--ap-ui-purple, #6d28d9) !important;
+}
+.autoprime-portal .ebay-dashboard .customer-recent-activity .ebay-activity-icon svg {
+  width: 15px !important;
+  height: 15px !important;
+}
+.autoprime-portal .ebay-dashboard .customer-recent-activity .customer-recent-activity__content {
+  display: grid !important;
+  gap: 5px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.autoprime-portal .ebay-dashboard .customer-recent-activity .customer-recent-activity__heading {
+  display: flex !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 3px 10px !important;
+  margin: 0 !important;
+  min-width: 0 !important;
+}
+.autoprime-portal .ebay-dashboard .customer-recent-activity .customer-recent-activity__heading strong {
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  color: var(--ap-ui-text, #272132) !important;
+  overflow-wrap: anywhere;
+}
+.autoprime-portal .ebay-dashboard .customer-recent-activity .customer-recent-activity__heading small {
+  font-size: 10.5px !important;
+  line-height: 1.4 !important;
+  color: #746e82 !important;
+  margin: 0 !important;
+  white-space: nowrap;
+}
+.autoprime-portal .ebay-dashboard .customer-recent-activity .customer-recent-activity__description {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden !important;
+  overflow-wrap: anywhere;
+  word-break: normal !important;
+  white-space: normal !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+  color: #696577 !important;
+  margin: 0 !important;
+}
+.autoprime-portal .ebay-dashboard .customer-recent-activity :is(.ebay-activity-row, .ebay-view-all):focus-visible {
+  outline: 2px solid var(--ap-ui-purple, #6d28d9) !important;
+  outline-offset: -2px;
+}
+@container recent-activity (max-width: 300px) {
+  .autoprime-portal .ebay-dashboard .customer-recent-activity > .ebay-card__header {
+    padding: 12px !important;
+  }
+  .autoprime-portal .ebay-dashboard .customer-recent-activity .customer-recent-activity__heading {
+    flex-direction: column;
+    align-items: flex-start !important;
+  }
+}
+
+
+/* Process Orders: compact, flat control panel with a small queue summary. */
+.autoprime-portal .order-processing-page .order-processing-hero {
+  container-type: inline-size;
+  container-name: process-order-panel;
+  background: #fff !important;
+  border: 1px solid var(--ap-border, #e8e1f2) !important;
+  border-radius: 13px !important;
+  box-shadow: none !important;
+  min-width: 0 !important;
+  margin-bottom: 16px !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero :is(.order-processing-hero__mesh, .order-processing-hero__orb) {
+  display: none !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-hero__inner {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  grid-template-areas: "intro sync" "controls controls" !important;
+  gap: 12px !important;
+  align-items: center !important;
+  padding: 16px !important;
+  min-width: 0 !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-hero__header {
+  display: contents !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-hero__eyebrow {
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 0 7px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #6d28d9 !important;
+  font-size: 10px !important;
+  gap: 5px !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-hero__title {
+  font-size: 24px !important;
+  line-height: 1.2 !important;
+  letter-spacing: -.025em !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-hero__subtitle {
+  margin: 5px 0 0 !important;
+  max-width: none !important;
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-hero__spotlight {
+  grid-area: auto !important;
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) !important;
+  grid-template-areas: "count label" "count value" !important;
+  align-items: center !important;
+  align-content: center !important;
+  gap: 3px 10px !important;
+  height: auto !important;
+  min-height: 64px !important;
+  width: 100% !important;
+  padding: 9px 12px !important;
+  border: 1px solid #e7def3 !important;
+  border-radius: 9px !important;
+  background: #f8f5fd !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-hero__spotlight::after {
+  content: none !important;
+  display: none !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-hero__spotlight > strong {
+  grid-area: count;
+  font-size: 30px !important;
+  color: #6d28d9 !important;
+  margin: 0 !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-hero__spotlight > span {
+  grid-area: label;
+  font-size: 11px !important;
+  line-height: 1.3 !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-weight: 650 !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-hero__spotlight > em {
+  grid-area: value;
+  font-size: 11px !important;
+  line-height: 1.4 !important;
+  overflow-wrap: anywhere;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-hero__actions {
+  display: grid !important;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1fr) minmax(0, 1.25fr) !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 12px 0 0 !important;
+  border-top: 1px solid #eeeaf4;
+  gap: 10px !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-sync-actions > .order-processing-btn {
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 0 !important;
+  width: auto !important;
+  min-height: 36px !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 8px 12px !important;
+  gap: 7px !important;
+  border-radius: 8px !important;
+  border: 1px solid #e1d5f2 !important;
+  background: #fff !important;
+  color: #6d28d9 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  white-space: nowrap !important;
+  text-align: center !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-sync-actions > .order-processing-btn--primary {
+  background: #6d28d9 !important;
+  border-color: #6d28d9 !important;
+  color: #fff !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-sync-actions > .order-processing-btn--primary:hover:not(:disabled) {
+  background: #5b21b6 !important;
+  border-color: #5b21b6 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-sync-actions > .order-processing-btn--secondary:hover:not(:disabled) {
+  background: #faf7ff !important;
+  border-color: #cbb8e9 !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-btn__icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 16px !important;
+  height: 16px !important;
+  flex: 0 0 16px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #6d28d9 !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-btn--primary .order-processing-btn__icon {
+  background: transparent !important;
+  color: #fff !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-btn__icon svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-btn__copy {
+  flex: 0 1 auto !important;
+  display: block !important;
+  min-width: 0 !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-btn__copy strong {
+  font-size: 12px !important;
+  line-height: 1.3 !important;
+  color: inherit !important;
+  white-space: nowrap !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-btn__copy small {
+  font-size: 11px !important;
+  line-height: 1.4 !important;
+  color: #71697f !important;
+  opacity: 1 !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-btn--primary .order-processing-btn__copy small {
+  color: #eee5ff !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-sync-actions > .order-processing-btn:disabled {
+  opacity: .65;
+  cursor: not-allowed;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-method-control {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #e5deef;
+  border-radius: 9px;
+  background: #fff;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-method-control__label {
+  color: #70697d;
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 650;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-method-toggle {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 3px !important;
+  padding: 3px !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  border: 1px solid #eae3f2 !important;
+  border-radius: 7px !important;
+  background: #f8f6fb !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-method-toggle__btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 30px !important;
+  height: auto !important;
+  padding: 5px !important;
+  margin: 0 !important;
+  gap: 5px !important;
+  border: 1px solid transparent !important;
+  border-radius: 5px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 12px !important;
+  line-height: 1.3 !important;
+  color: #70697d !important;
+  white-space: normal !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-method-toggle__btn--active {
+  background: #f0e8ff !important;
+  color: #6d28d9 !important;
+  border-color: #decdf6 !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-method-toggle__btn svg {
+  flex: 0 0 14px !important;
+  width: 14px !important;
+  height: 14px !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-wallet-chip {
+  grid-column: auto !important;
+  box-sizing: border-box !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  grid-template-areas: "label action" "value action" !important;
+  min-width: 0 !important;
+  min-height: 66px !important;
+  padding: 10px 12px !important;
+  gap: 3px 8px !important;
+  border-radius: 9px !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-wallet-chip > strong {
+  font-size: 19px !important;
+  overflow-wrap: anywhere;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-wallet-chip__transfer {
+  min-height: 32px !important;
+  padding: 5px 8px !important;
+  margin: 0 !important;
+  width: auto !important;
+  font-size: 11px !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+  white-space: normal !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-buyer-controls {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #e5deef;
+  border-radius: 9px;
+  background: #faf8fd;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-buyer-controls .order-processing-buyer-select {
+  flex: 1 1 200px;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  border: 1px solid #e1d5f2 !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-buyer-controls > button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  min-height: 32px !important;
+  padding: 5px 9px !important;
+  background: #fff !important;
+  color: #6d28d9 !important;
+  border: 1px solid #e1d5f2 !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+  white-space: normal !important;
+  text-decoration: none !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero button:focus-visible {
+  outline: 2px solid #a78bfa !important;
+  outline-offset: 2px;
+}
+
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-sync-actions {
+  grid-area: sync !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-hero__actions:not(:has(> .order-processing-wallet-chip)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-method-control {
+  box-sizing: border-box;
+  min-height: 64px;
+  padding: 8px 10px;
+}
+.autoprime-portal .order-processing-page .order-processing-hero .order-processing-wallet-chip {
+  min-height: 64px !important;
+}
+@container process-order-panel (max-width: 780px) {
+  .autoprime-portal .order-processing-page .order-processing-hero .order-processing-hero__inner {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas: "intro" "sync" "controls" !important;
+  }
+  .autoprime-portal .order-processing-page .order-processing-hero .order-processing-sync-actions {
+    justify-content: flex-start !important;
+  }
+  .autoprime-portal .order-processing-page .order-processing-hero .order-processing-hero__actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .autoprime-portal .order-processing-page .order-processing-hero .order-processing-wallet-chip {
+    grid-column: 1 / -1 !important;
+  }
+}
+@container process-order-panel (max-width: 440px) {
+  .autoprime-portal .order-processing-page .order-processing-hero .order-processing-hero__inner {
+    padding: 12px !important;
+  }
+  .autoprime-portal .order-processing-page .order-processing-hero .order-processing-hero__actions,
+  .autoprime-portal .order-processing-page .order-processing-hero .order-processing-hero__actions:not(:has(> .order-processing-wallet-chip)) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .autoprime-portal .order-processing-page .order-processing-hero .order-processing-sync-actions > .order-processing-btn {
+    flex: 1 1 125px !important;
+  }
+}
+
+
+/* Calculations overview: full monetary values, compact controls and a
+   grouped export panel. Scoped to the customer calculations page. */
+.autoprime-portal .calculations-page-content {
+  gap: 12px !important;
+  min-width: 0 !important;
+}
+.autoprime-portal .calculations-page-content > .calculations-summary {
+  container-type: inline-size;
+  container-name: calculation-metrics;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+.autoprime-portal .calculations-page-content .calculations-summary__stats {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+}
+.autoprime-portal .calculations-page-content .calculations-stat {
+  display: grid !important;
+  grid-template-columns: 30px minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 8px !important;
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  min-height: 72px !important;
+  padding: 10px !important;
+  border: 1px solid #e6dfee !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .calculations-page-content .calculations-stat__icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  flex: 0 0 30px !important;
+  margin: 0 !important;
+  border-radius: 7px !important;
+  color: #6d28d9 !important;
+  background: #f2ebff !important;
+}
+.autoprime-portal .calculations-page-content .calculations-stat__icon svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+.autoprime-portal .calculations-page-content .calculations-stat__copy {
+  display: grid !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+}
+.autoprime-portal .calculations-page-content .calculations-stat__value {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  font-size: 17px !important;
+  font-weight: 750 !important;
+  line-height: 1.2 !important;
+  color: #211a30 !important;
+  font-variant-numeric: tabular-nums !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+}
+.autoprime-portal .calculations-page-content .calculations-stat__label {
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+  color: #70697d !important;
+  font-weight: 600 !important;
+  white-space: normal !important;
+}
+@container calculation-metrics (max-width: 760px) {
+  .autoprime-portal .calculations-page-content .calculations-summary__stats {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+  .autoprime-portal .calculations-page-content .calculations-stat { grid-column: span 2; }
+  .autoprime-portal .calculations-page-content .calculations-stat:nth-child(n+4) { grid-column: span 3; }
+}
+@container calculation-metrics (max-width: 460px) {
+  .autoprime-portal .calculations-page-content .calculations-summary__stats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .autoprime-portal .calculations-page-content .calculations-stat:nth-child(n) { grid-column: span 1; }
+  .autoprime-portal .calculations-page-content .calculations-stat:last-child { grid-column: 1 / -1; }
+}
+@container calculation-metrics (max-width: 290px) {
+  .autoprime-portal .calculations-page-content .calculations-summary__stats { grid-template-columns: minmax(0, 1fr) !important; }
+}
+.autoprime-portal .calculations-page-content > .orders-toolbar--primary {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+  min-width: 0 !important;
+  padding: 10px 12px !important;
+  margin: 0 !important;
+  border: 1px solid #e6dfee !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+}
+.autoprime-portal .calculations-page-content > .orders-toolbar--primary :is(.orders-toolbar__left, .orders-filter-chips) {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  min-width: 0 !important;
+  gap: 6px !important;
+}
+.autoprime-portal .calculations-page-content > .orders-toolbar--primary .orders-toolbar__actions--search {
+  display: flex !important;
+  flex: 1 1 320px !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.autoprime-portal .calculations-page-content > .orders-toolbar--primary .calculations-search {
+  flex: 1 1 160px !important;
+  width: auto !important;
+  max-width: 360px !important;
+  min-width: min(100%, 150px) !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border: 1px solid #e1d7ed !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .calculations-page-content > .orders-toolbar--primary .calculations-search input[type="search"] {
+  font-size: 12px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.autoprime-portal .calculations-page-content > .orders-toolbar--primary :is(.orders-filter-toggle, .orders-icon-btn, .orders-column-manager__trigger) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto;
+  gap: 6px !important;
+  min-height: 36px !important;
+  height: 36px !important;
+  box-sizing: border-box !important;
+  padding: 0 10px !important;
+  margin: 0 !important;
+  border: 1px solid #e1d7ed !important;
+  border-radius: 7px !important;
+  background: #fff !important;
+  color: #51455f !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  box-shadow: none !important;
+  white-space: nowrap !important;
+}
+.autoprime-portal .calculations-page-content > .orders-toolbar--primary .orders-icon-btn {
+  width: 36px !important;
+  padding: 0 !important;
+}
+.autoprime-portal .calculations-page-content > .orders-toolbar--primary :is(.orders-filter-toggle, .orders-column-manager__trigger, .orders-icon-btn):hover,
+.autoprime-portal .calculations-page-content > .orders-toolbar--primary .orders-filter-toggle--active {
+  background: #f4efff !important;
+  border-color: #d3c1ed !important;
+  color: #6d28d9 !important;
+}
+.autoprime-portal .calculations-page-content .orders-filter-chip {
+  max-width: 100%;
+  min-height: 26px !important;
+  color: #6d28d9 !important;
+  background: #f5f0ff !important;
+  border-color: #e1d6f5 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+.autoprime-portal .calculations-page-content > .orders-quick-filters {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 10px 16px !important;
+  padding: 10px 12px !important;
+  margin: 0 !important;
+  min-width: 0 !important;
+  border: 1px solid #e6dfee !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+}
+.autoprime-portal .calculations-page-content .orders-quick-filters__group {
+  gap: 6px !important;
+  min-width: 0 !important;
+  align-items: center !important;
+}
+.autoprime-portal .calculations-page-content :is(.orders-quick-filters__pills, .orders-quick-filters__controls) {
+  gap: 5px !important;
+  min-width: 0 !important;
+}
+.autoprime-portal .calculations-page-content .orders-quick-filters__label {
+  min-width: 0 !important;
+  color: #70697d !important;
+  font-size: 11px !important;
+  margin-right: 3px;
+}
+.autoprime-portal .calculations-page-content :is(.orders-quick-filters__pill, .orders-quick-filters__select) {
+  box-sizing: border-box !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 9px !important;
+  border: 1px solid #e1d7ed !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  color: #51455f !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .calculations-page-content .orders-quick-filters__select {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  padding-inline-end: 24px !important;
+}
+.autoprime-portal .calculations-page-content .orders-quick-filters__pill--active,
+.autoprime-portal .calculations-page-content .orders-quick-filters__pill:hover {
+  background: #f2ebff !important;
+  border-color: #d4c1ef !important;
+  color: #6d28d9 !important;
+}
+
+.autoprime-portal .calculations-page-content > .calculations-sheet-panel {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 10px 16px !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 12px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .calculations-page-content .calculations-sheet-panel > .calculations-sheet-panel__heading {
+  display: flex !important;
+  align-items: center !important;
+  flex: 1 1 230px !important;
+  gap: 10px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .calculations-page-content .calculations-sheet-panel .calculations-sheet-panel__copy {
+  display: grid !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .calculations-page-content .calculations-sheet-panel__copy > strong {
+  color: #211a30 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+}
+.autoprime-portal .calculations-page-content .calculations-sheet-panel .calculations-sheet-panel__icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: #f2ebff !important;
+  color: #6d28d9 !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .calculations-page-content .calculations-sheet-panel__icon svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+.autoprime-portal .calculations-page-content .calculations-sheet-panel__status {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 5px !important;
+  min-width: 0;
+  color: #70697d !important;
+  font-size: 11.5px !important;
+  line-height: 1.4 !important;
+  overflow-wrap: anywhere;
+}
+.autoprime-portal .calculations-page-content .calculations-sheet-panel__status-dot {
+  display: inline-block !important;
+  width: 6px !important;
+  height: 6px !important;
+  flex: 0 0 6px !important;
+  border-radius: 50% !important;
+  background: #a19aac !important;
+}
+.autoprime-portal .calculations-page-content .calculations-sheet-panel__status--ready .calculations-sheet-panel__status-dot {
+  background: #16865f !important;
+}
+.autoprime-portal .calculations-page-content .calculations-sheet-panel__actions {
+  display: flex !important;
+  flex: 0 1 auto !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+}
+.autoprime-portal .calculations-page-content .calculations-sheet-panel .calculations-sheet-panel__button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto;
+  gap: 6px !important;
+  min-height: 34px !important;
+  height: 34px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  padding: 0 10px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background: #fff !important;
+  color: #51455f !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  white-space: nowrap !important;
+  cursor: pointer;
+}
+.autoprime-portal .calculations-page-content .calculations-sheet-panel__button svg {
+  flex: 0 0 14px !important;
+  width: 14px !important;
+  height: 14px !important;
+}
+.autoprime-portal .calculations-page-content .calculations-sheet-panel__button:hover:not(:disabled) {
+  background: #f4efff !important;
+  color: #6d28d9 !important;
+}
+.autoprime-portal .calculations-page-content .calculations-sheet-panel__button:last-child:not(:disabled) {
+  background: #6d28d9 !important;
+  color: #fff !important;
+}
+.autoprime-portal .calculations-page-content .calculations-sheet-panel__button:disabled {
+  opacity: 1 !important;
+  background: #f7f5f9 !important;
+  color: #938c9e !important;
+  cursor: not-allowed !important;
+}
+.autoprime-portal .calculations-page-content .calculations-sheet-panel__note {
+  flex: 1 0 100% !important;
+  margin: 0 !important;
+  padding: 8px 0 0 !important;
+  border: 0 !important;
+  color: #70697d !important;
+  font-size: 11px !important;
+  line-height: 1.4;
+}
+@media (max-width: 540px) {
+  .autoprime-portal .calculations-page-content .calculations-sheet-panel__actions {
+    flex: 1 1 100% !important;
+    justify-content: flex-start !important;
+  }
+  .autoprime-portal .calculations-page-content .calculations-sheet-panel .calculations-sheet-panel__button {
+    flex: 1 1 120px;
+  }
+}
+
+/* The sheet toolbar is flat: suppress legacy wrapper/pill outlines. */
+.autoprime-portal .calculations-page-content > .calculations-sheet-panel :is(.calculations-sheet-panel__heading, .calculations-sheet-panel__copy, .calculations-sheet-panel__actions, .calculations-sheet-panel__status, .calculations-sheet-panel__status-dot, .calculations-sheet-panel__icon, .calculations-sheet-panel__button, .calculations-sheet-panel__note) {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .calculations-page-content > .calculations-sheet-panel :is(.calculations-sheet-panel__actions, .calculations-sheet-panel__status) {
+  background: transparent !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  outline: none !important;
+}
+.autoprime-portal .calculations-page-content > .calculations-sheet-panel .calculations-sheet-panel__button:not(:disabled):not(:last-child) {
+  background: #f4efff !important;
+  color: #6d28d9 !important;
+}
+.autoprime-portal .calculations-page-content > .calculations-sheet-panel .calculations-sheet-panel__button:not(:disabled):not(:last-child):hover {
+  background: #eae0ff !important;
+}
+.autoprime-portal .calculations-page-content :is(.orders-toolbar--primary, .orders-quick-filters, .calculations-sheet-panel) :is(button, select):focus-visible {
+  outline: 2px solid #a78bfa !important;
+  outline-offset: 2px;
+}
+@media (max-width: 540px) {
+  .autoprime-portal .calculations-page-content > .orders-toolbar--primary .orders-toolbar__actions--search { justify-content: flex-start !important; }
+  .autoprime-portal .calculations-page-content > .orders-toolbar--primary .calculations-search { flex-basis: 100% !important; max-width: none !important; }
+}
+
+
+/* Customer list-page controls: shared density, palette and wrapping.
+   Keep table cells, dialog controls and public website out of this scope. */
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) {
+  --customer-control-height: 34px;
+  --customer-control-accent: #6d28d9;
+  --customer-control-line: #e4dced;
+  --customer-control-soft: #f3edff;
+  min-width: 0 !important;
+  gap: 10px !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > :is(.orders-toolbar--primary,.products-toolbar,.drafts-toolbar,.rd-toolbar,.sourcing-toolbar,.orders-summary-row,.products-selection-row,.drafts-selection-row) {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  gap: 8px 12px !important;
+  margin: 0 !important;
+  padding: 9px 12px !important;
+  border: 1px solid var(--customer-control-line) !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > :is(.orders-toolbar--primary,.products-toolbar,.drafts-toolbar,.rd-toolbar,.sourcing-toolbar,.orders-summary-row,.products-selection-row,.drafts-selection-row) :is(.orders-toolbar__left,.orders-toolbar__actions,.orders-summary-row__actions,.products-toolbar__actions,.products-selection-row__left,.products-selection-row__right,.drafts-selection-row__left,.drafts-selection-row__right,.products-bulk-actions,.drafts-bulk-actions,.rd-toolbar__left,.rd-toolbar__right,.rd-tabs,.sourcing-toolbar__left) {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  min-height: 0 !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > :is(.orders-toolbar--primary,.products-toolbar,.drafts-toolbar,.rd-toolbar,.sourcing-toolbar,.orders-summary-row,.products-selection-row,.drafts-selection-row) :is(.dashboard-secondary-btn--orders,.orders-filter-toggle,.orders-toolbar-action,.orders-icon-btn,.orders-column-manager__trigger,.products-history-btn,.drafts-history-btn,.rd-tab-btn,.sourcing-status-pill,.sourcing-refresh-btn),
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > :is(.orders-toolbar--primary,.products-toolbar,.drafts-toolbar,.rd-toolbar,.sourcing-toolbar,.orders-summary-row,.products-selection-row,.drafts-selection-row) :is(.products-bulk-actions,.drafts-bulk-actions,.drafts-selection-row__right) > button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  flex: 0 0 auto;
+  width: auto !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  min-height: var(--customer-control-height) !important;
+  height: auto !important;
+  padding: 7px 10px !important;
+  margin: 0 !important;
+  gap: 6px !important;
+  border: 1px solid var(--customer-control-line) !important;
+  border-radius: 7px !important;
+  background: #fff !important;
+  color: #51465e !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  white-space: normal !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > :is(.orders-toolbar--primary,.products-toolbar,.drafts-toolbar,.rd-toolbar,.sourcing-toolbar,.orders-summary-row,.products-selection-row,.drafts-selection-row) :is(.dashboard-secondary-btn--orders,.orders-filter-toggle,.orders-toolbar-action,.orders-icon-btn,.orders-column-manager__trigger,.products-history-btn,.drafts-history-btn,.rd-tab-btn,.sourcing-status-pill,.sourcing-refresh-btn) > svg {
+  flex: 0 0 14px !important;
+  width: 14px !important;
+  height: 14px !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > :is(.orders-toolbar--primary,.products-toolbar,.drafts-toolbar,.rd-toolbar,.sourcing-toolbar,.orders-summary-row,.products-selection-row,.drafts-selection-row) :is(.dashboard-secondary-btn--orders,.orders-filter-toggle,.orders-toolbar-action,.orders-icon-btn,.orders-column-manager__trigger,.products-history-btn,.drafts-history-btn,.rd-tab-btn,.sourcing-status-pill,.sourcing-refresh-btn):hover:not(:disabled),
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > :is(.orders-toolbar--primary,.products-toolbar,.drafts-toolbar,.rd-toolbar,.sourcing-toolbar,.orders-summary-row,.products-selection-row,.drafts-selection-row) :is(.orders-filter-toggle--active,.orders-toolbar-action--active,.orders-column-manager__trigger--open,.products-history-btn--active,.drafts-history-btn--active,.rd-tab-btn--active,.sourcing-status-pill--active) {
+  background: var(--customer-control-soft) !important;
+  border-color: #d5c2ef !important;
+  color: var(--customer-control-accent) !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > :is(.orders-toolbar--primary,.products-toolbar,.drafts-toolbar,.rd-toolbar,.sourcing-toolbar,.orders-summary-row,.products-selection-row,.drafts-selection-row) :is(.dashboard-secondary-btn--orders,.orders-filter-toggle,.orders-toolbar-action,.orders-icon-btn,.orders-column-manager__trigger,.products-history-btn,.drafts-history-btn,.rd-tab-btn,.sourcing-status-pill,.sourcing-refresh-btn):disabled {
+  background: #f6f4f8 !important;
+  border-color: #ede8f1 !important;
+  color: #938b9e !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+  cursor: not-allowed !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > :is(.orders-toolbar--primary,.products-toolbar,.drafts-toolbar,.rd-toolbar,.sourcing-toolbar,.orders-summary-row,.products-selection-row,.drafts-selection-row) :is(.dashboard-secondary-btn--orders,.orders-filter-toggle,.orders-toolbar-action,.orders-icon-btn,.orders-column-manager__trigger,.products-history-btn,.drafts-history-btn,.rd-tab-btn,.sourcing-status-pill,.sourcing-refresh-btn):disabled > * {
+  color: inherit !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > :is(.orders-toolbar--primary,.products-toolbar,.drafts-toolbar,.rd-toolbar,.sourcing-toolbar,.orders-summary-row,.products-selection-row,.drafts-selection-row) .orders-icon-btn {
+  width: var(--customer-control-height) !important;
+  min-width: var(--customer-control-height) !important;
+  height: var(--customer-control-height) !important;
+  padding: 0 !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > :is(.orders-toolbar--primary,.products-toolbar,.drafts-toolbar,.rd-toolbar,.sourcing-toolbar,.orders-summary-row,.products-selection-row,.drafts-selection-row) .orders-column-manager {
+  flex: 0 1 auto;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.autoprime-portal .marketplace-dashboard-page .orders-page-content > .orders-toolbar--primary {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 8px !important;
+}
+.autoprime-portal .marketplace-dashboard-page .orders-page-content > .orders-toolbar--primary > .orders-toolbar__left {
+  justify-content: flex-start !important;
+  width: 100% !important;
+}
+.autoprime-portal .marketplace-dashboard-page .orders-page-content > .orders-toolbar--primary > .orders-toolbar__actions--search {
+  justify-content: flex-end !important;
+  width: 100% !important;
+}
+.autoprime-portal .marketplace-dashboard-page .orders-page-content > .orders-toolbar--primary > .orders-toolbar__left > .dashboard-secondary-btn--orders:first-child {
+  background: var(--customer-control-accent) !important;
+  border-color: var(--customer-control-accent) !important;
+  color: #fff !important;
+}
+.autoprime-portal .marketplace-dashboard-page .orders-page-content > .orders-toolbar--primary > .orders-toolbar__left > .dashboard-secondary-btn--orders:first-child:disabled {
+  background: #f6f4f8 !important;
+  border-color: #ede8f1 !important;
+  color: #938b9e !important;
+}
+.autoprime-portal .marketplace-dashboard-page .orders-page-content > .orders-toolbar--primary .orders-toolbar-dropdown {
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .orders-page-content > .orders-toolbar--primary .orders-toolbar-dropdown__menu {
+  border: 1px solid var(--customer-control-line) !important;
+  border-radius: 8px !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > :is(.orders-toolbar--primary,.products-toolbar,.drafts-toolbar,.rd-toolbar,.sourcing-toolbar,.orders-summary-row,.products-selection-row,.drafts-selection-row) :is(.orders-search-bar,.calculations-search,.rd-search-box) {
+  display: flex !important;
+  align-items: center !important;
+  position: relative !important;
+  flex: 1 1 220px !important;
+  min-width: min(100%, 160px) !important;
+  max-width: none !important;
+  width: auto !important;
+  height: var(--customer-control-height) !important;
+  min-height: var(--customer-control-height) !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  border: 1px solid var(--customer-control-line) !important;
+  border-radius: 7px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > :is(.orders-toolbar--primary,.products-toolbar,.drafts-toolbar,.rd-toolbar,.sourcing-toolbar,.orders-summary-row,.products-selection-row,.drafts-selection-row) :is(.orders-search-bar,.calculations-search,.rd-search-box) input {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  font-size: 12px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .orders-page-content .orders-search-bar__input {
+  padding: 0 30px 0 32px !important;
+}
+.autoprime-portal .marketplace-dashboard-page .orders-page-content .orders-search-bar__icon {
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+}
+.autoprime-portal .marketplace-dashboard-page .orders-page-content .orders-search-bar__clear {
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  min-height: 18px !important;
+  height: 18px !important;
+  padding: 0 !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > :is(.orders-toolbar--primary,.products-toolbar,.drafts-toolbar,.rd-toolbar,.sourcing-toolbar,.orders-summary-row,.products-selection-row,.drafts-selection-row) :is(.orders-search-bar,.calculations-search,.rd-search-box):focus-within {
+  outline: 2px solid #cdb7f1 !important;
+  outline-offset: 1px;
+}
+.autoprime-portal .marketplace-dashboard-page .returns-disputes-page .rd-toolbar__right {
+  flex: 1 1 240px !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > .orders-quick-filters {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px 14px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 10px 12px !important;
+  border: 1px solid var(--customer-control-line) !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) .orders-quick-filters__group {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) .orders-quick-filters__group--status,
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) .orders-quick-filters__group:has(> .orders-quick-filters__pills) {
+  flex: 1 1 390px !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) :is(.orders-quick-filters__pills,.orders-quick-filters__controls) {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  gap: 5px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) .orders-quick-filters__label {
+  min-width: 0 !important;
+  margin: 0 3px 0 0 !important;
+  color: #70697d !important;
+  font-size: 10.5px !important;
+  font-weight: 650 !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) :is(.orders-quick-filters__pill,.orders-quick-filters__select,.rd-filter-select) {
+  box-sizing: border-box !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 9px !important;
+  border: 1px solid var(--customer-control-line) !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  color: #51465e !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) :is(.orders-quick-filters__select,.rd-filter-select) {
+  padding-inline-end: 24px !important;
+  text-overflow: ellipsis;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) .orders-quick-filters__pill.orders-quick-filters__pill--active,
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) .orders-quick-filters__pill.orders-quick-filters__pill--active:hover,
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) .orders-quick-filters__pill:hover {
+  background: var(--customer-control-soft) !important;
+  border-color: #d5c2ef !important;
+  color: var(--customer-control-accent) !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) .orders-quick-filters__pill > span {
+  color: inherit !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .orders-page-content > .orders-filter-chips--summary {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 0 2px !important;
+  min-width: 0 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .orders-page-content .orders-filter-chips__label {
+  font-size: 10.5px;
+  font-weight: 650;
+  color: #70697d;
+  text-transform: uppercase;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) .orders-filter-chip {
+  min-height: 26px !important;
+  max-width: 100% !important;
+  border-radius: 6px !important;
+  background: #f4efff !important;
+  border-color: #e5d9f4 !important;
+  color: #6d28d9 !important;
+  box-shadow: none !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+.autoprime-portal .marketplace-dashboard-page .orders-page-content .orders-filter-chips__clear-all {
+  background: transparent !important;
+  border: 0 !important;
+  color: #6d28d9 !important;
+  box-shadow: none !important;
+  font-size: 11px !important;
+  text-decoration: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > :is(.orders-toolbar--primary,.products-toolbar,.drafts-toolbar,.rd-toolbar,.sourcing-toolbar,.orders-summary-row,.products-selection-row,.drafts-selection-row) .orders-select-all {
+  display: inline-flex !important;
+  align-items: center !important;
+  flex-direction: row !important;
+  gap: 7px !important;
+  min-height: 30px !important;
+  margin: 0 !important;
+  font-size: 12px !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > :is(.orders-toolbar--primary,.products-toolbar,.drafts-toolbar,.rd-toolbar,.sourcing-toolbar,.orders-summary-row,.products-selection-row,.drafts-selection-row) .orders-select-all > input[type="checkbox"] {
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  min-height: 15px !important;
+  flex: 0 0 15px !important;
+  margin: 0 !important;
+  accent-color: #6d28d9 !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > :is(.orders-toolbar--primary,.products-toolbar,.drafts-toolbar,.rd-toolbar,.sourcing-toolbar,.orders-summary-row,.products-selection-row,.drafts-selection-row) .drafts-selection-row__right > span[aria-hidden="true"] {
+  display: none !important;
+}
+/* PageFilterPanel and FilterField are shared across customer list pages. */
+.autoprime-portal .marketplace-dashboard-page .marketplace-content-wrapper .page-filter-panel {
+  min-width: 0 !important;
+  margin: 0 !important;
+  border: 1px solid #e4dced !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .marketplace-content-wrapper .page-filter-panel__head {
+  padding: 8px 12px !important;
+  min-height: 0 !important;
+  border-bottom: 1px solid #eee9f4 !important;
+  background: #faf8fd !important;
+}
+.autoprime-portal .marketplace-dashboard-page .marketplace-content-wrapper .page-filter-panel__title,
+.autoprime-portal .marketplace-dashboard-page .marketplace-content-wrapper .page-filter-panel__title svg {
+  color: #6d28d9 !important;
+  font-size: 12px !important;
+}
+.autoprime-portal .marketplace-dashboard-page .marketplace-content-wrapper .page-filter-panel__clear {
+  padding: 5px 9px !important;
+  min-height: 28px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #6d28d9 !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .marketplace-content-wrapper .page-filter-panel__grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,170px),1fr)) !important;
+  align-items: end !important;
+  gap: 10px 12px !important;
+  padding: 12px !important;
+  min-width: 0 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .marketplace-content-wrapper .page-filter-panel .filter-field:not(.filter-field--checkbox) {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) !important;
+  gap: 5px !important;
+  margin: 0 !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.autoprime-portal .marketplace-dashboard-page .marketplace-content-wrapper .page-filter-panel .filter-field__label {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #70697d !important;
+  margin: 0 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .marketplace-content-wrapper .page-filter-panel .filter-field__control {
+  position: relative !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .marketplace-content-wrapper .page-filter-panel .filter-field__input {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border: 1px solid #e4dced !important;
+  border-radius: 7px !important;
+  background: #fff !important;
+  font-size: 12px !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .marketplace-content-wrapper .page-filter-panel select.filter-field__input {
+  padding-inline-end: 28px !important;
+  appearance: none;
+}
+.autoprime-portal .marketplace-dashboard-page .marketplace-content-wrapper .page-filter-panel .filter-field__chevron {
+  position: absolute !important;
+  top: 50% !important;
+  right: 10px !important;
+  transform: translateY(-50%) !important;
+  pointer-events: none;
+}
+.autoprime-portal .marketplace-dashboard-page .marketplace-content-wrapper .page-filter-panel .filter-field--checkbox {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 7px !important;
+  min-height: 36px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .marketplace-content-wrapper .page-filter-panel .filter-field__checkbox {
+  flex: 0 0 15px !important;
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  margin: 0 !important;
+  accent-color: #6d28d9 !important;
+}
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > :is(.orders-toolbar--primary,.products-toolbar,.drafts-toolbar,.rd-toolbar,.sourcing-toolbar,.orders-summary-row,.products-selection-row,.drafts-selection-row) :is(button,select):focus-visible,
+.autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > .orders-quick-filters :is(button,select):focus-visible,
+.autoprime-portal .marketplace-dashboard-page .marketplace-content-wrapper .page-filter-panel :is(button,input,select):focus-visible {
+  outline: 2px solid #a78bfa !important;
+  outline-offset: 2px;
+}
+@media (max-width: 560px) {
+  .autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > :is(.orders-toolbar--primary,.products-toolbar,.drafts-toolbar,.rd-toolbar,.sourcing-toolbar,.orders-summary-row,.products-selection-row,.drafts-selection-row) {
+    padding: 8px !important;
+    justify-content: flex-start !important;
+  }
+  .autoprime-portal .marketplace-dashboard-page .orders-page-content > .orders-toolbar--primary > .orders-toolbar__actions--search {
+    justify-content: flex-start !important;
+  }
+  .autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > :is(.orders-toolbar--primary,.products-toolbar,.drafts-toolbar,.rd-toolbar,.sourcing-toolbar,.orders-summary-row,.products-selection-row,.drafts-selection-row) :is(.orders-search-bar,.calculations-search,.rd-search-box) {
+    flex-basis: 100% !important;
+  }
+  .autoprime-portal .marketplace-dashboard-page :is(.orders-page-content,.calculations-page-content,.products-page-content,.drafts-page-content,.returns-disputes-page,.sourcing-request-content) > .orders-quick-filters { padding: 8px !important; }
+}
+
+
+/* Wallet overview: flat purple light theme, balanced metrics and responsive history.
+   Scoped to customer WalletContent; leave payment handlers and admin deposits alone. */
+.autoprime-portal .marketplace-dashboard-page .wallet-hub {
+  --wallet-accent: #6d28d9;
+  --wallet-soft: #f3edff;
+  --wallet-line: #e6dfee;
+  --wallet-ink: #211a30;
+  --wallet-muted: #70697d;
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) !important;
+  gap: 14px !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  container-type: inline-size;
+  container-name: wallet-overview;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__hero {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 10px 18px !important;
+  padding: 0 0 2px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__hero-copy {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__hero-copy h1 {
+  color: var(--wallet-ink) !important;
+  font-size: 25px !important;
+  line-height: 1.25 !important;
+  font-weight: 750 !important;
+  margin: 0 0 5px !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__hero-copy p {
+  max-width: none !important;
+  margin: 0 !important;
+  font-size: 12px !important;
+  color: var(--wallet-muted) !important;
+  line-height: 1.5 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__settings-link {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 1 auto !important;
+  width: auto !important;
+  min-height: 36px !important;
+  gap: 7px !important;
+  padding: 7px 11px !important;
+  margin: 0 !important;
+  border: 1px solid var(--wallet-line) !important;
+  border-radius: 7px !important;
+  background: #fff !important;
+  color: var(--wallet-accent) !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__settings-link svg {
+  width: 14px !important;
+  height: 14px !important;
+  flex-shrink: 0;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__stats {
+  display: grid !important;
+  grid-template-columns: repeat(5,minmax(0,1fr)) !important;
+  align-items: stretch !important;
+  gap: 10px !important;
+  margin: 0 !important;
+  min-width: 0 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__stats > .wallet-hub__stat {
+  display: grid !important;
+  grid-template-columns: 32px minmax(0,1fr) !important;
+  align-items: center !important;
+  align-content: center !important;
+  gap: 9px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  min-height: 80px !important;
+  padding: 12px !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  border: 1px solid var(--wallet-line) !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__stats > .wallet-hub__balance-card {
+  background: var(--wallet-soft) !important;
+  border-color: #dbcaf5 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__stat > div {
+  display: grid !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub :is(.wallet-hub__stat-icon,.wallet-hub__card-icon) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 32px !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background: var(--wallet-soft) !important;
+  color: var(--wallet-accent) !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__balance-card .wallet-hub__stat-icon {
+  background: var(--wallet-accent) !important;
+  color: #fff !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub :is(.wallet-hub__stat-icon,.wallet-hub__card-icon) svg {
+  width: 17px !important;
+  height: 17px !important;
+  flex-shrink: 0;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__stat-label {
+  display: block !important;
+  color: var(--wallet-muted) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  white-space: normal !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__stat strong {
+  display: block !important;
+  color: var(--wallet-ink) !important;
+  font-size: 18px !important;
+  line-height: 1.2 !important;
+  font-weight: 750 !important;
+  letter-spacing: -.01em !important;
+  font-variant-numeric: tabular-nums;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__balance-card strong { color: var(--wallet-accent) !important; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__balance-meta {
+  color: var(--wallet-muted) !important;
+  font-size: 10px !important;
+  line-height: 1.25 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__layout {
+  display: grid !important;
+  grid-template-columns: minmax(0,1.65fr) minmax(0,1fr) !important;
+  align-items: start !important;
+  gap: 12px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__sidebar {
+  min-width: 0 !important;
+  width: 100% !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__card {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 16px !important;
+  border: 1px solid var(--wallet-line) !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__card-head {
+  margin: 0 0 14px !important;
+  padding: 0 0 12px !important;
+  border-bottom: 1px solid #eee9f4 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__card-head--split {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  flex-wrap: wrap;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__card-title {
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__card-title > div {
+  min-width: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__card-title h2 {
+  color: var(--wallet-ink) !important;
+  font-size: 15px !important;
+  line-height: 1.35 !important;
+  font-weight: 700 !important;
+  margin: 0 0 3px !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__card-title p {
+  color: var(--wallet-muted) !important;
+  font-size: 11.5px !important;
+  line-height: 1.5 !important;
+  margin: 0 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__field-label,
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__custom-amount > span,
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__wire-note > span {
+  color: var(--wallet-ink) !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  line-height: 1.35 !important;
+  margin: 0 0 6px !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__amount-grid {
+  display: grid !important;
+  grid-template-columns: repeat(6,minmax(0,1fr)) !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  margin: 0 0 12px !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__amount-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  min-height: 38px !important;
+  min-width: 0 !important;
+  padding: 6px 4px !important;
+  margin: 0 !important;
+  border: 1px solid var(--wallet-line) !important;
+  border-radius: 7px !important;
+  background: #fff !important;
+  color: var(--wallet-ink) !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  box-shadow: none !important;
+  white-space: nowrap;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__amount-chip--active,
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__amount-chip:hover {
+  border-color: #cdb6ef !important;
+  background: var(--wallet-soft) !important;
+  color: var(--wallet-accent) !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__custom-amount,
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__wire-note {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) !important;
+  gap: 5px !important;
+  min-width: 0 !important;
+  margin: 0 0 12px !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__custom-amount > span,
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__wire-note > span { margin: 0 !important; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__custom-input {
+  display: flex !important;
+  align-items: center !important;
+  box-sizing: border-box !important;
+  height: 40px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  gap: 8px !important;
+  padding: 0 11px !important;
+  border: 1px solid var(--wallet-line) !important;
+  border-radius: 7px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__custom-input > span {
+  color: var(--wallet-accent) !important;
+  font-size: 14px !important;
+  font-weight: 650 !important;
+  flex: 0 0 auto;
+  border: 0 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__custom-input > input {
+  flex: 1 1 0 !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--wallet-ink) !important;
+  font-size: 13px !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__custom-input:focus-within {
+  outline: 2px solid #cdb6ef !important;
+  outline-offset: 1px;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__deposit-summary {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  margin: 0 0 14px !important;
+  padding: 10px 12px !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background: var(--wallet-soft) !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__deposit-summary span {
+  color: var(--wallet-muted) !important;
+  font-size: 12px !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__deposit-summary strong {
+  color: var(--wallet-accent) !important;
+  font-size: 19px !important;
+  font-weight: 750 !important;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__checkout-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  gap: 7px !important;
+  min-width: 0 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__checkout-actions > .wallet-hub__btn--primary { grid-column: 1 / -1; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 40px !important;
+  height: auto !important;
+  padding: 9px 10px !important;
+  margin: 0 !important;
+  gap: 7px !important;
+  border: 1px solid var(--wallet-line) !important;
+  border-radius: 7px !important;
+  background: #fff !important;
+  color: var(--wallet-accent) !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  line-height: 1.35 !important;
+  white-space: normal !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__btn > svg { width: 16px !important; height: 16px !important; flex-shrink: 0; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__btn--primary {
+  background: var(--wallet-accent) !important;
+  border-color: var(--wallet-accent) !important;
+  color: #fff !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__btn--primary:hover:not(:disabled) { background: #5b21b6 !important; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub :is(.wallet-hub__btn--ghost,.wallet-hub__settings-link):hover:not(:disabled) {
+  background: var(--wallet-soft) !important;
+  border-color: #cdb6ef !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__btn:disabled { opacity: .65 !important; cursor: not-allowed !important; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__wire-form {
+  display: grid !important;
+  gap: 10px !important;
+  min-width: 0 !important;
+  margin: 10px 0 0 !important;
+  padding: 12px !important;
+  border: 1px solid var(--wallet-line) !important;
+  border-radius: 8px !important;
+  background: #faf8fd !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__wire-form-hint {
+  color: var(--wallet-muted) !important;
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__wire-upload {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  min-height: 40px !important;
+  height: auto !important;
+  box-sizing: border-box !important;
+  padding: 9px 11px !important;
+  margin: 0 !important;
+  border: 1px dashed #cdb6ef !important;
+  border-radius: 7px !important;
+  color: var(--wallet-accent) !important;
+  background: #fff !important;
+  font-size: 12px !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__wire-upload > svg { flex-shrink: 0; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__wire-upload > span { min-width: 0; overflow-wrap: anywhere; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__wire-upload > input {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  opacity: 0 !important;
+  cursor: pointer;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__wire-upload:focus-within { outline: 2px solid #cdb6ef !important; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__wire-note { margin: 0 !important; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__wire-note > textarea {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 68px !important;
+  padding: 9px 10px !important;
+  border: 1px solid var(--wallet-line) !important;
+  border-radius: 7px !important;
+  background: #fff !important;
+  font-size: 12px !important;
+  box-shadow: none !important;
+  resize: vertical;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__trust {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 6px 12px !important;
+  margin: 12px 0 0 !important;
+  padding: 10px 0 0 !important;
+  border-top: 1px solid #eee9f4 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__trust > span {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  color: var(--wallet-muted) !important;
+  font-size: 11px !important;
+  border: 0 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__trust svg { width: 14px !important; height: 14px !important; color: var(--wallet-accent) !important; flex-shrink: 0; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__tips {
+  display: grid !important;
+  gap: 0 !important;
+  margin: 12px 0 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__tips > li {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  padding: 11px 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid #eee9f4 !important;
+  color: var(--wallet-muted) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1.5 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__tips > li:last-child { border-bottom: 0 !important; padding-bottom: 0 !important; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__tips svg { color: var(--wallet-accent) !important; width: 15px !important; height: 15px !important; flex: 0 0 15px; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__pill {
+  padding: 4px 8px !important;
+  min-height: 24px !important;
+  background: var(--wallet-soft) !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  color: var(--wallet-accent) !important;
+  font-size: 11px !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__history {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  margin: 0 !important;
+  border: 1px solid var(--wallet-line) !important;
+  border-radius: 8px !important;
+  overflow: auto !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub :is(.wallet-hub__history-head,.wallet-hub__history-row) {
+  display: grid !important;
+  grid-template-columns: minmax(100px,.95fr) minmax(150px,1.65fr) minmax(65px,.65fr) minmax(80px,.75fr) minmax(85px,.85fr) minmax(85px,.85fr) minmax(100px,1fr) !important;
+  align-items: center !important;
+  gap: 10px !important;
+  box-sizing: border-box !important;
+  min-width: 780px !important;
+  padding: 10px 12px !important;
+  margin: 0 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__history-head {
+  background: #f8f5fc !important;
+  color: var(--wallet-muted) !important;
+  font-size: 10.5px !important;
+  line-height: 1.3 !important;
+  font-weight: 650 !important;
+  letter-spacing: 0 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__history-row {
+  border: 0 !important;
+  border-top: 1px solid #eee9f4 !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  color: var(--wallet-ink) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__history-row:hover { background: #fcfaff !important; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__history-row > span {
+  min-width: 0 !important;
+  overflow-wrap: anywhere;
+  white-space: normal !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__history-row > span::before { content: none !important; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub :is(.wallet-hub__history-row,.wallet-hub__history-head) > :nth-child(5),
+.autoprime-portal .marketplace-dashboard-page .wallet-hub :is(.wallet-hub__history-row,.wallet-hub__history-head) > :nth-child(6) {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub :is(.wallet-hub__history-row,.wallet-hub__history-head) > :last-child { text-align: right !important; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__history-row strong {
+  color: var(--wallet-ink) !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__history-row small {
+  color: var(--wallet-muted) !important;
+  font-size: 10.5px !important;
+  word-break: normal !important;
+  overflow-wrap: anywhere;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__status {
+  display: inline-flex !important;
+  max-width: 100% !important;
+  min-height: 23px !important;
+  padding: 3px 7px !important;
+  border: 0 !important;
+  border-radius: 5px !important;
+  font-size: 10.5px !important;
+  line-height: 1.3 !important;
+  white-space: normal !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__status--completed { background: #e9f7ef !important; color: #21734c !important; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__status--pending { background: #fff4df !important; color: #9a620e !important; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub :is(.wallet-hub__status--failed,.wallet-hub__status--rejected) { background: #fcebec !important; color: #a62e3d !important; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__amount--credit { color: #21734c !important; font-weight: 650 !important; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__invoice-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  max-width: 100% !important;
+  min-height: 30px !important;
+  padding: 5px 7px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: var(--wallet-soft) !important;
+  color: var(--wallet-accent) !important;
+  font-size: 11px !important;
+  line-height: 1.3 !important;
+  white-space: normal !important;
+  box-shadow: none !important;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__invoice-btn svg { width: 13px !important; height: 13px !important; flex-shrink: 0; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__no-invoice { color: var(--wallet-muted) !important; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub :is(.wallet-hub__empty,.wallet-hub__loading) {
+  display: grid !important;
+  justify-items: center !important;
+  gap: 7px !important;
+  padding: 24px 12px !important;
+  color: var(--wallet-muted) !important;
+  text-align: center;
+}
+.autoprime-portal .marketplace-dashboard-page .wallet-hub :is(.wallet-hub__empty,.wallet-hub__loading) svg { color: var(--wallet-accent) !important; }
+.autoprime-portal .marketplace-dashboard-page .wallet-hub :is(button,textarea):focus-visible {
+  outline: 2px solid #a78bfa !important;
+  outline-offset: 2px;
+}
+@container wallet-overview (max-width: 1100px) {
+  .autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__stats { grid-template-columns: repeat(6,minmax(0,1fr)) !important; }
+  .autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__stats > .wallet-hub__stat { grid-column: span 2; }
+  .autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__stats > .wallet-hub__stat:nth-child(n+4) { grid-column: span 3; }
+  .autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__amount-grid { grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
+}
+@container wallet-overview (max-width: 680px) {
+  .autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__layout { grid-template-columns: minmax(0,1fr) !important; }
+  .autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__stats { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  .autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__stats > .wallet-hub__stat:nth-child(n) { grid-column: auto; }
+  .autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__stats > .wallet-hub__balance-card { grid-column: 1 / -1 !important; }
+  .autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__history { border: 0 !important; overflow: visible !important; }
+  .autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__history-head { display: none !important; }
+  .autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__history-row {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    min-width: 0 !important;
+    gap: 9px !important;
+    border: 1px solid var(--wallet-line) !important;
+    border-radius: 7px !important;
+    margin-bottom: 8px !important;
+  }
+  .autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__history-row > span { text-align: left !important; }
+  .autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__history-row > span::before {
+    display: block !important;
+    content: attr(data-label) !important;
+    margin-bottom: 4px;
+    color: var(--wallet-muted) !important;
+    font-size: 10px !important;
+    font-weight: 650 !important;
+    text-transform: none !important;
+  }
+  .autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__history-row > span:nth-child(2) { grid-column: 1 / -1; grid-row: 1; }
+}
+@container wallet-overview (max-width: 360px) {
+  .autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__card { padding: 12px !important; }
+  .autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__checkout-actions { grid-template-columns: minmax(0,1fr) !important; }
+  .autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__stats { grid-template-columns: minmax(0,1fr) !important; }
+  .autoprime-portal .marketplace-dashboard-page .wallet-hub .wallet-hub__history-row { grid-template-columns: minmax(0,1fr) !important; }
+}

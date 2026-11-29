@@ -738,16 +738,20 @@ function AdminClientsPage() {
         </button>
       </header>
 
-      <div className="admin-clients-page__toolbar card-wrapper admin-filters-bar">
+      <div className="admin-clients-page__toolbar card-wrapper admin-filters-bar admin-clients-filters">
         <label className="admin-clients-page__search">
-          <LuSearch />
-          <input
-            type="search"
-            className="marketplace-settings__control"
-            placeholder="Search by name or email..."
-            value={search}
-            onChange={(event) => { setSearch(event.target.value); setPage(1); }}
-          />
+          <span className="admin-clients-page__search-label">Search</span>
+          <span className="admin-clients-page__search-input-wrap">
+            <LuSearch aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="Search by name or email"
+              className="marketplace-settings__control"
+              placeholder="Search by name or email..."
+              value={search}
+              onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+            />
+          </span>
         </label>
 
         <label className="admin-filters-bar__field">
@@ -780,7 +784,7 @@ function AdminClientsPage() {
           </select>
         </label>
 
-        <span className="admin-clients-page__count" style={{ marginLeft: "auto" }}>{meta.total} users</span>
+        <span className="admin-clients-page__count">{meta.total} users</span>
       </div>
 
       {loading ? (
@@ -998,6 +1002,9 @@ function AdminClientsPage() {
         <div className="orders-modal">
           <div className="orders-modal__backdrop" onClick={() => setModalOpen(false)} />
           <div className="orders-modal__card admin-modal">
+            <button type="button" className="ap-portal-dialog-close" aria-label="Close dialog" title="Close" disabled={saving} onClick={() => setModalOpen(false)}>
+              <LuX aria-hidden="true" />
+            </button>
             <h3>{editingId ? "Edit User / Client" : "Add User / Client"}</h3>
 
             <div className="admin-modal__grid">
@@ -1135,6 +1142,9 @@ function AdminClientsPage() {
             onClick={() => !savingPlanDetails && setPlanModalClient(null)}
           />
           <div className="orders-modal__card admin-modal admin-modal--wide">
+            <button type="button" className="ap-portal-dialog-close" aria-label="Close dialog" title="Close" disabled={savingPlanDetails} onClick={() => setPlanModalClient(null)}>
+              <LuX aria-hidden="true" />
+            </button>
             <div className="admin-plan-details-modal__header">
               <div>
                 <span className="admin-page__eyebrow">

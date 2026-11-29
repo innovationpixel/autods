@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import {
   LuArrowDownRight,
-  LuArrowUpRight,
   LuBadgeCheck,
   LuCalendarDays,
   LuChevronDown,
@@ -21,6 +20,7 @@ import {
   LuUserRound,
   LuUsers,
   LuWalletCards,
+  LuX,
 } from "react-icons/lu";
 import {
   Area,
@@ -118,7 +118,15 @@ function AdminDashboardPage() {
   const [dateDropdownOpen, setDateDropdownOpen] = useState(false);
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
+  const [customRangeOpen, setCustomRangeOpen] = useState(false);
+  const [draftFrom, setDraftFrom] = useState("");
+  const [draftTo, setDraftTo] = useState("");
+  const customRangeDialogRef = useRef(null);
+  const dateFilterButtonRef = useRef(null);
+  const requestIdRef = useRef(0);
   const [refreshing, setRefreshing] = useState(false);
+  const [showAllSignups, setShowAllSignups] = useState(false);
+  const [showAllTopClients, setShowAllTopClients] = useState(false);
 
   useEffect(() => {
     if (role && role !== "super_admin") {
@@ -127,7 +135,8 @@ function AdminDashboardPage() {
   }, [role, navigate]);
 
   const loadDashboard = useCallback(
-    (preset = datePreset, from = customFrom, to = customTo) => {
+    (preset = "30d", from = "", to = "") => {
+      const requestId = ++requestIdRef.current;
       setRefreshing(true);
       const params = { preset };
       if (preset === "custom") {
@@ -136,14 +145,20 @@ function AdminDashboardPage() {
       }
 
       getAdminDashboard(params)
-        .then((res) => setDashboard(res.data))
-        .catch(() => toast.error("Failed to load admin dashboard."))
+        .then((res) => {
+          if (requestId === requestIdRef.current) setDashboard(res.data);
+        })
+        .catch(() => {
+          if (requestId === requestIdRef.current) toast.error("Failed to load admin dashboard.");
+        })
         .finally(() => {
-          setLoading(false);
-          setRefreshing(false);
+          if (requestId === requestIdRef.current) {
+            setLoading(false);
+            setRefreshing(false);
+          }
         });
     },
-    [datePreset, customFrom, customTo],
+    [],
   );
 
   useEffect(() => {
@@ -151,20 +166,44 @@ function AdminDashboardPage() {
     loadDashboard("30d");
   }, [role, loadDashboard]);
 
-  const handleSelectPreset = (presetVal) => {
-    setDatePreset(presetVal);
-    setDateDropdownOpen(false);
-    if (presetVal !== "custom") {
-      loadDashboard(presetVal);
+  useEffect(() => {
+    const dialog = customRangeDialogRef.current;
+    if (!dialog) return;
+    if (customRangeOpen && !dialog.open) {
+      dialog.showModal();
+    } else if (!customRangeOpen && dialog.open) {
+      dialog.close();
+      dateFilterButtonRef.current?.focus();
     }
+  }, [customRangeOpen]);
+
+  const handleSelectPreset = (presetVal) => {
+    setDateDropdownOpen(false);
+    if (presetVal === "custom") {
+      setDraftFrom(customFrom);
+      setDraftTo(customTo);
+      setCustomRangeOpen(true);
+      return;
+    }
+    setDatePreset(presetVal);
+    loadDashboard(presetVal);
   };
 
-  const handleApplyCustom = () => {
-    if (!customFrom || !customTo) {
+  const handleApplyCustom = (event) => {
+    event.preventDefault();
+    if (!draftFrom || !draftTo) {
       toast.error("Please specify both a start and end date.");
       return;
     }
-    loadDashboard("custom", customFrom, customTo);
+    if (draftFrom > draftTo) {
+      toast.error("End date must be on or after the start date.");
+      return;
+    }
+    setCustomFrom(draftFrom);
+    setCustomTo(draftTo);
+    setDatePreset("custom");
+    setCustomRangeOpen(false);
+    loadDashboard("custom", draftFrom, draftTo);
   };
 
   const activePreset = DATE_PRESETS.find((p) => p.value === datePreset) || DATE_PRESETS[2];
@@ -280,6 +319,7 @@ function AdminDashboardPage() {
             <button
               type="button"
               className="ebay-date-button"
+              ref={dateFilterButtonRef}
               onClick={() => setDateDropdownOpen((prev) => !prev)}
               aria-expanded={dateDropdownOpen}
               title="Filter statistics by date range"
@@ -305,37 +345,6 @@ function AdminDashboardPage() {
               </div>
             )}
           </div>
-
-          {/* CUSTOM RANGE PICKERS */}
-          {datePreset === "custom" && (
-            <div style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-              <input
-                type="date"
-                value={customFrom}
-                onChange={(e) => setCustomFrom(e.target.value)}
-                className="ebay-small-select"
-                style={{ height: 38, padding: "0 8px", fontSize: 12 }}
-                title="Start date"
-              />
-              <span style={{ fontSize: 12, color: "#64748b" }}>to</span>
-              <input
-                type="date"
-                value={customTo}
-                onChange={(e) => setCustomTo(e.target.value)}
-                className="ebay-small-select"
-                style={{ height: 38, padding: "0 8px", fontSize: 12 }}
-                title="End date"
-              />
-              <button
-                type="button"
-                className="btn btn-primary"
-                style={{ height: 38, padding: "0 14px", fontSize: 12, borderRadius: 8 }}
-                onClick={handleApplyCustom}
-              >
-                Apply
-              </button>
-            </div>
-          )}
 
           <button
             type="button"
@@ -368,6 +377,48 @@ function AdminDashboardPage() {
         </div>
       </header>
 
+      <dialog
+        ref={customRangeDialogRef}
+        className="admin-date-range-dialog"
+        aria-labelledby="admin-date-range-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          setCustomRangeOpen(false);
+        }}
+      >
+        <form onSubmit={handleApplyCustom}>
+          <div className="admin-date-range-dialog__head">
+            <span className="admin-date-range-dialog__icon"><LuCalendarDays aria-hidden="true" /></span>
+            <div>
+              <h2 id="admin-date-range-title">Custom Date Range</h2>
+              <p>Select the start and end dates for your dashboard.</p>
+            </div>
+            <button
+              type="button"
+              className="admin-date-range-dialog__close"
+              aria-label="Close date range"
+              onClick={() => setCustomRangeOpen(false)}
+            >
+              <LuX aria-hidden="true" />
+            </button>
+          </div>
+          <div className="admin-date-range-dialog__fields">
+            <label>
+              <span>Start date</span>
+              <input type="date" required value={draftFrom} onChange={(event) => setDraftFrom(event.target.value)} />
+            </label>
+            <label>
+              <span>End date</span>
+              <input type="date" required min={draftFrom || undefined} value={draftTo} onChange={(event) => setDraftTo(event.target.value)} />
+            </label>
+          </div>
+          <div className="admin-date-range-dialog__actions">
+            <button type="button" className="admin-date-range-dialog__cancel" onClick={() => setCustomRangeOpen(false)}>Cancel</button>
+            <button type="submit" className="admin-date-range-dialog__apply">Apply</button>
+          </div>
+        </form>
+      </dialog>
+
       {/* ===================================================
           KPI CARDS
           =================================================== */}
@@ -397,32 +448,6 @@ function AdminDashboardPage() {
           );
         })}
 
-        {/* PROMO */}
-
-        <article className="ebay-pro-card">
-          <div className="ebay-pro-card__icon">
-            <LuShield />
-          </div>
-
-          <h3>
-            Keep The
-            <br />
-            Platform Secure
-          </h3>
-
-          <p>
-            Review connections,
-            <br />
-            plans and admin
-            <br />
-            access in Settings.
-          </p>
-
-          <button type="button" onClick={() => navigate("/admin/settings")}>
-            Open Settings
-            <LuArrowUpRight />
-          </button>
-        </article>
       </section>
 
       {/* ===================================================
@@ -622,7 +647,7 @@ function AdminDashboardPage() {
             RECENT SIGNUPS
             ================================================= */}
 
-        <article className="ebay-card ebay-orders-card">
+        <article className="ebay-card ebay-orders-card admin-recent-signups">
           <div className="ebay-card__header">
             <div className="ebay-card__title-row">
               <span className="ebay-purple-icon">
@@ -641,9 +666,9 @@ function AdminDashboardPage() {
             </button>
           </div>
 
-          <div className="ebay-activity-list">
+          <div className="ebay-activity-list" id="admin-recent-signups-list">
             {recentUsers.length ? (
-              recentUsers.map((user) => (
+              (showAllSignups ? recentUsers : recentUsers.slice(0, 3)).map((user) => (
                 <div className="ebay-activity-row" key={user.id}>
                   <span className="ebay-activity-icon">
                     {user.name?.slice(0, 1)?.toUpperCase() || "?"}
@@ -664,13 +689,27 @@ function AdminDashboardPage() {
               <p className="admin-page__muted">No users yet.</p>
             )}
           </div>
+          {recentUsers.length > 3 ? (
+            <div className="admin-recent-signups__footer">
+              <button
+                type="button"
+                className="admin-recent-signups__toggle"
+                aria-expanded={showAllSignups}
+                aria-controls="admin-recent-signups-list"
+                onClick={() => setShowAllSignups((current) => !current)}
+              >
+                {showAllSignups ? "See Less" : "See More"}
+                <LuChevronDown aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
         </article>
 
         {/* =================================================
             TOP CLIENTS
             ================================================= */}
 
-        <article className="ebay-card ebay-products-card">
+        <article className="ebay-card ebay-products-card admin-top-clients">
           <div className="ebay-card__header">
             <div className="ebay-card__title-row">
               <span className="ebay-purple-icon">
@@ -681,9 +720,9 @@ function AdminDashboardPage() {
             </div>
           </div>
 
-          <div className="ebay-products-list">
+          <div className="ebay-products-list" id="admin-top-clients-list">
             {topClients.length ? (
-              topClients.map((client, index) => (
+              (showAllTopClients ? topClients : topClients.slice(0, 3)).map((client, index) => (
                 <div className="ebay-product-row" key={client.id}>
                   <span className="ebay-product-rank">{index + 1}</span>
 
@@ -715,60 +754,94 @@ function AdminDashboardPage() {
               <p className="admin-page__muted">No client activity yet.</p>
             )}
           </div>
+          {topClients.length > 3 ? (
+            <div className="admin-top-clients__footer">
+              <button
+                type="button"
+                className="admin-top-clients__toggle"
+                aria-expanded={showAllTopClients}
+                aria-controls="admin-top-clients-list"
+                onClick={() => setShowAllTopClients((current) => !current)}
+              >
+                {showAllTopClients ? "See Less" : "See More"}
+                <LuChevronDown aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
         </article>
 
         {/* =================================================
             ACTIVITY MIX
             ================================================= */}
 
-        <article className="ebay-card ebay-activity-card">
+        <article className="ebay-card ebay-activity-card admin-activity-mix">
           <div className="ebay-card__header">
             <div className="ebay-card__title-row">
               <span className="ebay-purple-icon">
                 <LuRefreshCw />
               </span>
-
-              <h2>Activity Mix</h2>
+              <div>
+                <h2>Activity Mix</h2>
+                <p>Activity breakdown · {activeLabel}</p>
+              </div>
             </div>
           </div>
 
-          <div style={{ padding: "0 13px 14px" }}>
-            <ResponsiveContainer width="100%" height={160}>
-              <PieChart>
-                <Pie
-                  data={activityMix}
-                  dataKey="value"
-                  nameKey="label"
-                  innerRadius={44}
-                  outerRadius={64}
-                  paddingAngle={3}
-                >
-                  {activityMix.map((entry) => (
-                    <Cell key={entry.label} fill={entry.color} />
-                  ))}
-                </Pie>
+          <div className="admin-activity-mix__body">
+            <div className="admin-activity-mix__chart" role="img" aria-label={`${activityTotal.toLocaleString()} total activities`}>
+              {activityTotal > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={activityMix}
+                      dataKey="value"
+                      nameKey="label"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius="71%"
+                      outerRadius="94%"
+                      paddingAngle={3}
+                      stroke="none"
+                      cornerRadius={3}
+                    >
+                      {activityMix.map((entry) => (
+                        <Cell key={entry.label} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="admin-activity-mix__empty-ring" aria-hidden="true" />
+              )}
+              <div className="admin-activity-mix__total">
+                <strong>{activityTotal.toLocaleString()}</strong>
+                <span>Total activity</span>
+              </div>
+            </div>
 
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-
-            <ul className="admin-dash__legend">
-              {activityMix.map((item) => (
-                <li key={item.label}>
-                  <span style={{ backgroundColor: item.color }} />
-
-                  <div>
-                    <strong>{item.value}</strong>
-
-                    <span>{item.label}</span>
-                  </div>
-                </li>
-              ))}
+            <ul className="admin-activity-mix__legend" aria-label="Activity breakdown">
+              {activityMix.map((item) => {
+                const value = Number(item.value ?? 0);
+                const share = activityTotal > 0 ? (value / activityTotal) * 100 : 0;
+                return (
+                  <li key={item.label}>
+                    <div className="admin-activity-mix__row">
+                      <span className="admin-activity-mix__dot" style={{ backgroundColor: item.color }} aria-hidden="true" />
+                      <span className="admin-activity-mix__label">{item.label}</span>
+                      <strong>{value.toLocaleString()}</strong>
+                      <span className="admin-activity-mix__share">{share.toFixed(1)}%</span>
+                    </div>
+                    <div className="admin-activity-mix__track" aria-hidden="true">
+                      <span style={{ width: `${Math.max(0, Math.min(100, share))}%`, backgroundColor: item.color }} />
+                    </div>
+                  </li>
+                );
+              })}
+              {!activityMix.length ? (
+                <li className="admin-activity-mix__empty">No activity in this period.</li>
+              ) : null}
             </ul>
-
-            {!activityMix.length ? (
-              <p className="admin-page__muted">{activityTotal} events tracked.</p>
-            ) : null}
           </div>
         </article>
       </section>

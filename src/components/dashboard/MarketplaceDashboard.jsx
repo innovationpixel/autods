@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
@@ -25,7 +25,6 @@ import {
   LuLogOut,
   LuMenu,
   LuMessageCircleMore,
-  LuMoon,
   LuPackage2,
   LuPackageSearch,
   LuPawPrint,
@@ -37,12 +36,10 @@ import {
   LuShirt,
   LuSlidersHorizontal,
   LuStore,
-  LuSun,
   LuTabletSmartphone,
   LuTruck,
   LuUmbrella,
   LuUpload,
-  LuUserRound,
   LuVolume2,
   LuWallet,
   LuChartLine,
@@ -55,7 +52,6 @@ import {
 import "../../assets/css/marketplace-utilities.css";
 import "../../assets/css/marketplace-dashboard.css";
 import "../../assets/css/autoprime-theme.css";
-import { ThemeContext } from "../../context/ThemeContext";
 import MarketplaceSettingsPage from "./MarketplaceSettingsPage";
 import CustomerSupportContent from "./CustomerSupportPage";
 import SourcingRequestContent from '../autods/pages/SourcingRequestContent';
@@ -248,7 +244,6 @@ function formatHeaderWalletBalance(amount, currency = "USD") {
 }
 
 const MarketplaceDashboard = () => {
-  const { background, changeBackground } = useContext(ThemeContext);
   const dispatch   = useDispatch();
   const aliItems        = useSelector(selectAliItems);
   const aliLoading      = useSelector(selectAliLoading);
@@ -920,8 +915,6 @@ const MarketplaceDashboard = () => {
   }, [activeCategory, activeSubfilter, selectedPill, sortBy, priceRange, shipsTo, currency, keywordSearch]);
 
   const currentSubfilters = subfilterOptions[activeCategory] || [];
-  const profileTheme = background.value;
-  const isDarkTheme = profileTheme === "dark";
   const activeSidebarStore = useMemo(() => {
     if (stores.length === 0) {
       return {
@@ -1606,7 +1599,7 @@ const MarketplaceDashboard = () => {
   );
 
   return (
-    <div className={isDarkTheme ? "marketplace-dashboard-page marketplace-dashboard-page--dark" : "marketplace-dashboard-page"}>
+    <div className="marketplace-dashboard-page">
       {sidebarMobileOpen ? (
         <button
           type="button"
@@ -2043,9 +2036,7 @@ const MarketplaceDashboard = () => {
                   }}
                 >
                   <span>{profileShortName}</span>
-                  <span className="marketplace-header__avatar">
-                    <LuUserRound />
-                  </span>
+                  <span className="marketplace-header__avatar" aria-hidden="true">{Array.from(String(profileFullName || profileEmail || "U").trim() || "U")[0].toUpperCase()}</span>
                   <LuChevronDown className={profileMenuOpen ? "marketplace-header__profile-chevron marketplace-header__profile-chevron--open" : "marketplace-header__profile-chevron"} />
                 </button>
 
@@ -2053,8 +2044,8 @@ const MarketplaceDashboard = () => {
                   <div className="profile-dropdown" role="menu">
                     <div className="profile-dropdown__card">
                       <div className="profile-dropdown__identity">
-                        <span className="profile-dropdown__avatar">
-                          <LuUserRound />
+                        <span className="profile-dropdown__avatar" aria-hidden="true">
+                          {Array.from(String(profileFullName || profileEmail || "U").trim() || "U")[0].toUpperCase()}
                         </span>
                         <div>
                           <strong>{profileFullName}</strong>
@@ -2105,24 +2096,6 @@ const MarketplaceDashboard = () => {
                       })}
                     </div>
 
-                    {/* <div className="profile-dropdown__theme" aria-label="Theme preference">
-                      <button
-                        type="button"
-                        className={profileTheme === "light" ? "profile-dropdown__theme-btn profile-dropdown__theme-btn--active" : "profile-dropdown__theme-btn"}
-                        onClick={() => changeBackground({ value: "light", label: "Light" })}
-                      >
-                        <LuSun />
-                        <span>Light</span>
-                      </button>
-                      <button
-                        type="button"
-                        className={profileTheme === "dark" ? "profile-dropdown__theme-btn profile-dropdown__theme-btn--active" : "profile-dropdown__theme-btn"}
-                        onClick={() => changeBackground({ value: "dark", label: "Dark" })}
-                      >
-                        <LuMoon />
-                        <span>Dark</span>
-                      </button>
-                    </div> */}
                   </div>
                 ) : null}
               </div>
@@ -2499,7 +2472,7 @@ const MarketplaceDashboard = () => {
               <PlansPage />
             ) : (
               <>
-                <section className="marketplace-search-panel card-wrapper">
+                <section className="marketplace-search-panel card-wrapper marketplace-finder-layout">
                   <div className="marketplace-search-panel__top-row">
                     <Search
                       className="marketplace-ant-search"
@@ -2573,6 +2546,7 @@ const MarketplaceDashboard = () => {
                           type="button"
                           key={category.key}
                           className={`marketplace-category-item ${isActive ? "marketplace-category-item--active" : ""}`}
+                          aria-pressed={isActive}
                           onClick={() => selectCategory(category)}
                         >
                           <span className="marketplace-category-item__icon">
@@ -2605,7 +2579,7 @@ const MarketplaceDashboard = () => {
                   ) : null}
                 </section>
 
-                <section className="marketplace-toolbar">
+                <section className="marketplace-toolbar marketplace-finder-toolbar">
                   <div className="marketplace-toolbar__left">
                     {filterPills.map((item) => {
                       const Icon = item.icon;
@@ -2630,7 +2604,7 @@ const MarketplaceDashboard = () => {
                   <div className="marketplace-toolbar__right">
                     <span className="marketplace-toolbar__sort-label">Sort By:</span>
                     <div className="marketplace-toolbar__sort-control">
-                      <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
+                      <select aria-label="Sort marketplace products" value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
                         {filterOptions.sortBy.map((option) => (
                           <option key={option} value={option}>
                             {option}
