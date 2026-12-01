@@ -182,6 +182,24 @@ class AiBackgroundQueueManager {
           formData.append("image_url", firstRef.url || firstRef.preview);
         }
 
+        // Forward logo and branding to backend for reliable server-side GD rendering
+        if (logo?.file instanceof File || logo?.file instanceof Blob) {
+          formData.append("logo", logo.file);
+        } else if (logo?.preview || logo?.url) {
+          formData.append("logo_url", logo.url || logo.preview);
+        }
+        if (logo?.position) {
+          formData.append("logo_position", logo.position);
+        }
+        if (logo?.sizePercent) {
+          formData.append("logo_size_percent", logo.sizePercent);
+        }
+        if (watermark?.enabled && watermark?.text) {
+          formData.append("watermark_text", watermark.text);
+          if (watermark?.position) formData.append("watermark_position", watermark.position);
+          if (watermark?.size) formData.append("watermark_size", watermark.size);
+        }
+
         try {
           const res = await generateAiImage(formData);
           if (res.data?.credits_remaining !== undefined) {
@@ -193,9 +211,10 @@ class AiBackgroundQueueManager {
           }
           const rawUrl = extractMediaUrl(res.data);
           let finalUrl = rawUrl;
+          const isServerBranded = Boolean(res.data?.branded || (rawUrl && rawUrl.includes("ai-branded")));
 
-          // Optional client-side watermark / logo overlay if specified
-          if (rawUrl && (watermark || logo)) {
+          // Optional client-side watermark / logo overlay if not already branded by backend
+          if (!isServerBranded && rawUrl && (watermark || logo)) {
             try {
               finalUrl = await composeImageWithBranding({
                 baseUrl: rawUrl,

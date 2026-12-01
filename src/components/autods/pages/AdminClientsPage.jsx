@@ -216,7 +216,11 @@ function AdminClientsPage() {
           total: res.data?.total ?? 0,
         });
       })
-      .catch(() => toast.error("Failed to load clients."))
+      .catch((err) => {
+        if (err?.code !== "ERR_CANCELED" && err?.name !== "CanceledError") {
+          toast.error("Failed to load clients.");
+        }
+      })
       .finally(() => setLoading(false));
   }, [page, perPage, search, statusFilter, paymentFilter, planFilter, sort, sortDir]);
 

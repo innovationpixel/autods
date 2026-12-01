@@ -51,6 +51,7 @@ function AiImageGenerator({ template, onBack, onViewMyImages }) {
 
   const {
     inputImages,
+    logoFile,
     logoPreview,
     logoSizePercent,
     logoPosition,
@@ -263,10 +264,11 @@ function AiImageGenerator({ template, onBack, onViewMyImages }) {
         size: watermarkSize,
         position: watermarkPosition,
       } : null,
-      logo: logoPreview ? {
-        preview: logoPreview,
-        sizePercent: logoSizePercent,
-        position: logoPosition,
+      logo: (logoFile || logoPreview || template.logo_url) ? {
+        file: logoFile,
+        preview: logoPreview || template.logo_url,
+        sizePercent: logoSizePercent ?? template.logo_size_percent ?? 18,
+        position: logoPosition || template.logo_position || "bottom-right",
       } : null,
       navigateToMyImages: onViewMyImages,
     });
@@ -308,9 +310,11 @@ function AiImageGenerator({ template, onBack, onViewMyImages }) {
     }
 
     const hasWatermark = watermarkEnabled && watermarkText.trim().length > 0;
-    const hasLogo = Boolean(logoPreview);
+    const hasLogo = Boolean(logoPreview || logoFile);
 
-    if (!hasWatermark && !hasLogo) {
+    // If outputs are already branded by the backend (contains 'ai-branded' or branded flag), skip client-side canvas
+    const alreadyBranded = outputs.some((o) => o?.url && (o.url.includes("ai-branded") || o.branded));
+    if (alreadyBranded || (!hasWatermark && !hasLogo)) {
       setComposedOutputs(outputs.map((output) => ({ ...output, finalUrl: output.url })));
       setComposeFailed(false);
       return undefined;

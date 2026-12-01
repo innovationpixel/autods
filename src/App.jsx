@@ -1,5 +1,6 @@
 import Markup from './routes/index';
 import BrandTextNormalizer from './components/BrandTextNormalizer';
+import VersionUpdateBanner from './components/VersionUpdateBanner';
 import './index2.css';
 import 'swiper/css';
 import 'swiper/css/pagination';
@@ -47,6 +48,7 @@ import "./assets/css/autoprime-portal-layout.css";
 function App() {
   return (
     <>
+      <VersionUpdateBanner />
       <BrandTextNormalizer />
       <Markup />
       <ToastContainer

@@ -321,8 +321,9 @@ function AiTemplateGallery({ onUseTemplate, onViewMyImages }) {
                     type="button"
                     className="ai-gen-hub__btn ai-gen-hub__btn--primary"
                     onClick={() => onUseTemplate(template)}
+                    title={`Use Template (${templateCost} Credits · ${formatAiUsd(templateCost * pricePerCredit)})`}
                   >
-                    Use Template ({templateCost}⚡ · {formatAiUsd(templateCost * pricePerCredit)})
+                    Use Template
                   </button>
                   <button
                     type="button"

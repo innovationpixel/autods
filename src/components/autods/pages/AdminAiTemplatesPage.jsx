@@ -207,6 +207,23 @@ function TemplateEditor({ template, onBack, onSaved }) {
       refFiles.forEach((f) => data.append("images[]", f));
       refUrls.forEach((u) => data.append("image_urls[]", u));
 
+      if (form.logoFile) {
+        data.append("logo", form.logoFile);
+      } else if (form.logoPreview) {
+        data.append("logo_url", form.logoPreview);
+      }
+      if (form.logoPosition) {
+        data.append("logo_position", form.logoPosition);
+      }
+      if (form.logoSizePercent) {
+        data.append("logo_size_percent", form.logoSizePercent);
+      }
+      if (form.watermarkEnabled && form.watermarkText?.trim()) {
+        data.append("watermark_text", form.watermarkText.trim());
+        if (form.watermarkPosition) data.append("watermark_position", form.watermarkPosition);
+        if (form.watermarkSize) data.append("watermark_size", form.watermarkSize);
+      }
+
       try {
         const res = await generateAdminAiTemplateImage(data);
         const url = extractMediaUrl(res.data);
