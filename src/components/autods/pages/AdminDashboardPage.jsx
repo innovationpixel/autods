@@ -36,7 +36,7 @@ import {
 } from "recharts";
 import { selectUserRole } from "../../../store/selectors/AuthSelectors";
 import { toast } from "../../../utils/toast";
-import { getAdminDashboard } from "../../../services/AdminService";
+import { getAdminDashboard, syncAdminStripeInvoices } from "../../../services/AdminService";
 
 const DATE_PRESETS = [
   { value: "today", label: "Today" },
@@ -125,6 +125,10 @@ function AdminDashboardPage() {
   const dateFilterButtonRef = useRef(null);
   const requestIdRef = useRef(0);
   const [refreshing, setRefreshing] = useState(false);
+  const [stripeSyncOpen, setStripeSyncOpen] = useState(false);
+  const [stripeInvoiceInput, setStripeInvoiceInput] = useState("");
+  const [syncingStripe, setSyncingStripe] = useState(false);
+  const stripeSyncDialogRef = useRef(null);
   const [showAllSignups, setShowAllSignups] = useState(false);
   const [showAllTopClients, setShowAllTopClients] = useState(false);
 
@@ -176,6 +180,41 @@ function AdminDashboardPage() {
       dateFilterButtonRef.current?.focus();
     }
   }, [customRangeOpen]);
+
+  useEffect(() => {
+    const dialog = stripeSyncDialogRef.current;
+    if (!dialog) return;
+    if (stripeSyncOpen && !dialog.open) {
+      dialog.showModal();
+    } else if (!stripeSyncOpen && dialog.open) {
+      dialog.close();
+    }
+  }, [stripeSyncOpen]);
+
+  const handleSyncStripe = async (event) => {
+    event.preventDefault();
+    setSyncingStripe(true);
+    try {
+      const payload = {};
+      const trimmedInvoice = stripeInvoiceInput.trim();
+      if (trimmedInvoice) {
+        payload.invoice = trimmedInvoice;
+      }
+      const res = await syncAdminStripeInvoices(payload);
+      toast.success(res.data?.message || "Stripe invoices synced.");
+      setStripeSyncOpen(false);
+      setStripeInvoiceInput("");
+      loadDashboard(datePreset, customFrom, customTo);
+    } catch (err) {
+      toast.error(
+        err?.response?.data?.error ??
+          err?.response?.data?.message ??
+          "Failed to sync Stripe invoices."
+      );
+    } finally {
+      setSyncingStripe(false);
+    }
+  };
 
   const handleSelectPreset = (presetVal) => {
     setDateDropdownOpen(false);
@@ -360,6 +399,16 @@ function AdminDashboardPage() {
           <button
             type="button"
             className="ebay-date-button"
+            onClick={() => setStripeSyncOpen(true)}
+            title="Sync missing paid Stripe invoices into revenue"
+          >
+            <LuWalletCards />
+            <span>Sync Stripe</span>
+          </button>
+
+          <button
+            type="button"
+            className="ebay-date-button"
             onClick={() => navigate("/admin/clients")}
           >
             <LuUsers />
@@ -415,6 +464,60 @@ function AdminDashboardPage() {
           <div className="admin-date-range-dialog__actions">
             <button type="button" className="admin-date-range-dialog__cancel" onClick={() => setCustomRangeOpen(false)}>Cancel</button>
             <button type="submit" className="admin-date-range-dialog__apply">Apply</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog
+        ref={stripeSyncDialogRef}
+        className="admin-date-range-dialog"
+        aria-labelledby="admin-stripe-sync-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          if (!syncingStripe) setStripeSyncOpen(false);
+        }}
+      >
+        <form onSubmit={handleSyncStripe}>
+          <div className="admin-date-range-dialog__head">
+            <span className="admin-date-range-dialog__icon"><LuWalletCards aria-hidden="true" /></span>
+            <div>
+              <h2 id="admin-stripe-sync-title">Sync Stripe Invoices</h2>
+              <p>Import paid Stripe invoices missing from portal revenue (leave blank to sync recent paid invoices).</p>
+            </div>
+            <button
+              type="button"
+              className="admin-date-range-dialog__close"
+              aria-label="Close Stripe sync"
+              disabled={syncingStripe}
+              onClick={() => setStripeSyncOpen(false)}
+            >
+              <LuX aria-hidden="true" />
+            </button>
+          </div>
+          <div className="admin-date-range-dialog__fields">
+            <label style={{ gridColumn: "1 / -1" }}>
+              <span>Stripe Invoice # or ID (optional)</span>
+              <input
+                type="text"
+                placeholder="e.g. IP6UUBRN-0001 or in_... (optional)"
+                value={stripeInvoiceInput}
+                onChange={(event) => setStripeInvoiceInput(event.target.value)}
+                disabled={syncingStripe}
+              />
+            </label>
+          </div>
+          <div className="admin-date-range-dialog__actions">
+            <button
+              type="button"
+              className="admin-date-range-dialog__cancel"
+              disabled={syncingStripe}
+              onClick={() => setStripeSyncOpen(false)}
+            >
+              Cancel
+            </button>
+            <button type="submit" className="admin-date-range-dialog__apply" disabled={syncingStripe}>
+              {syncingStripe ? "Syncing…" : (stripeInvoiceInput.trim() ? "Sync Invoice" : "Sync All Paid")}
+            </button>
           </div>
         </form>
       </dialog>
