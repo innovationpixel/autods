@@ -3,9 +3,6 @@ import axiosInstance from './AxiosInstance';
 export const getAdminDashboard = (params = {}) =>
     axiosInstance.get('/admin/dashboard', { params });
 
-export const syncAdminStripeInvoices = (data = {}) =>
-    axiosInstance.post('/admin/stripe/sync-invoices', data);
-
 export const getAdminUsers = (params = {}) =>
     axiosInstance.get('/admin/users', { params });
 

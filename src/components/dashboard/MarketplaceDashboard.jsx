@@ -147,6 +147,7 @@ import {
 } from '../../utils/detectImportSupplier';
 import PlansPage from '../autods/pages/PlansPage';
 import { getAddonPricing, getCurrentPlan } from '../../services/PlanService';
+import { confirmPlanCheckoutReturn, extractPlanCheckoutReturn } from '../../utils/paymentCheckout';
 import { toast } from '../../utils/toast';
 
 function Search({
@@ -417,6 +418,7 @@ const MarketplaceDashboard = () => {
   const [notificationsModalOpen, setNotificationsModalOpen] = useState(false);
   const [sidebarMobileOpen, setSidebarMobileOpen] = useState(false);
   const [subscriptionData, setSubscriptionData] = useState(null);
+  const planReturnHandledRef = useRef(null);
 
   const fetchPlanQuota = async () => {
     try {
@@ -428,13 +430,54 @@ const MarketplaceDashboard = () => {
   useEffect(() => {
     fetchPlanQuota();
     const handleRefreshQuota = () => fetchPlanQuota();
+    const handleStorage = (event) => {
+      if (event.key === "autods_plan_updated_at") {
+        fetchPlanQuota();
+        dispatch(fetchFreshUserAction());
+      }
+    };
     window.addEventListener("autods_refresh_drafts", handleRefreshQuota);
     window.addEventListener("autods_refresh_quota", handleRefreshQuota);
+    window.addEventListener("focus", handleRefreshQuota);
+    window.addEventListener("storage", handleStorage);
     return () => {
       window.removeEventListener("autods_refresh_drafts", handleRefreshQuota);
       window.removeEventListener("autods_refresh_quota", handleRefreshQuota);
+      window.removeEventListener("focus", handleRefreshQuota);
+      window.removeEventListener("storage", handleStorage);
     };
-  }, []);
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (activePage === "plans" || activePage === "wallet") {
+      return;
+    }
+
+    const checkoutReturn = extractPlanCheckoutReturn(search);
+    if (!checkoutReturn) {
+      return;
+    }
+
+    if (planReturnHandledRef.current === checkoutReturn.confirmKey) {
+      return;
+    }
+    planReturnHandledRef.current = checkoutReturn.confirmKey;
+
+    confirmPlanCheckoutReturn(checkoutReturn)
+      .then(async (res) => {
+        if (res.data?.user) {
+          dispatch(updateUserStateAction(res.data.user));
+        }
+        dispatch(fetchFreshUserAction());
+        await fetchPlanQuota();
+        toast.success(res.data?.message || "Payment confirmed! Your plan is now active.");
+        navigate("/", { replace: true });
+      })
+      .catch((err) => {
+        toast.error(err.response?.data?.error ?? err.response?.data?.message ?? "Failed to verify payment.");
+        navigate(pathname || "/", { replace: true });
+      });
+  }, [search, pathname, activePage, dispatch, navigate]);
 
   const currentPlan = subscriptionData?.current_plan;
   const quotaUsage = subscriptionData?.usage ?? {};

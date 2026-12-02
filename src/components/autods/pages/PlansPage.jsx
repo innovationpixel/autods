@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -14,7 +14,11 @@ import {
   LuSparkles,
 } from "react-icons/lu";
 import { toast } from "../../../utils/toast";
-import { openPaymentCheckout } from "../../../utils/paymentCheckout";
+import {
+  confirmPlanCheckoutReturn,
+  extractPlanCheckoutReturn,
+  openPaymentCheckout,
+} from "../../../utils/paymentCheckout";
 import {
   activatePlan,
   checkoutPayPal,
@@ -80,6 +84,7 @@ function PlansPage() {
 
   const checkoutSuccess = searchParams.get("success");
   const checkoutCanceled = searchParams.get("canceled");
+  const paymentConfirmHandledRef = useRef(null);
 
   useEffect(() => {
     if (hasStoredLegalConsent) {
@@ -102,17 +107,6 @@ function PlansPage() {
       .finally(() => setLegalLoading(false));
   }, []);
 
-  useEffect(() => {
-    if (checkoutSuccess) {
-      toast.success("Payment successful! Your plan is being activated.");
-      setSearchParams({}, { replace: true });
-    }
-    if (checkoutCanceled) {
-      toast.info("Checkout canceled.");
-      setSearchParams({}, { replace: true });
-    }
-  }, [checkoutSuccess, checkoutCanceled, setSearchParams]);
-
   const reloadPlansAndStatus = useCallback(async () => {
     try {
       const [plansRes, currentRes] = await Promise.all([getPlans(), getCurrentPlan()]);
@@ -130,6 +124,61 @@ function PlansPage() {
       toast.error("Failed to load plans.");
     }
   }, [dispatch, initialCycleParam]);
+
+  useEffect(() => {
+    const onFocus = () => {
+      reloadPlansAndStatus();
+    };
+    const onStorage = (event) => {
+      if (event.key === "autods_plan_updated_at") {
+        reloadPlansAndStatus();
+      }
+    };
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [reloadPlansAndStatus]);
+
+  useEffect(() => {
+    if (checkoutCanceled) {
+      toast.info("Checkout canceled.");
+      setSearchParams({}, { replace: true });
+      return;
+    }
+
+    if (checkoutSuccess !== "1") {
+      return;
+    }
+
+    const checkoutReturn = extractPlanCheckoutReturn(searchParams);
+    if (!checkoutReturn) {
+      reloadPlansAndStatus();
+      navigate("/", { replace: true });
+      return;
+    }
+
+    if (paymentConfirmHandledRef.current === checkoutReturn.confirmKey) {
+      return;
+    }
+    paymentConfirmHandledRef.current = checkoutReturn.confirmKey;
+
+    confirmPlanCheckoutReturn(checkoutReturn)
+      .then((res) => {
+        if (res.data?.user) {
+          dispatch(updateUserStateAction(res.data.user));
+        }
+        dispatch(fetchFreshUserAction());
+        toast.success(res.data?.message || "Payment confirmed! Your plan is now active.");
+        navigate("/", { replace: true });
+      })
+      .catch((err) => {
+        toast.error(err.response?.data?.error ?? err.response?.data?.message ?? "Failed to verify payment.");
+        setSearchParams({}, { replace: true });
+      });
+  }, [checkoutSuccess, checkoutCanceled, searchParams, dispatch, navigate, setSearchParams, reloadPlansAndStatus]);
 
   useEffect(() => {
     Promise.all([getPlans(), getCurrentPlan()])
@@ -244,6 +293,11 @@ function PlansPage() {
     try {
       const options = {
         billing_cycle: resolvedCycle,
+        return_path:
+          provider === "paypal"
+            ? `/?plan_id=${planId}&billing_cycle=${encodeURIComponent(resolvedCycle)}`
+            : "/",
+        cancel_path: "/plans?canceled=1",
         terms_accepted: true,
         privacy_accepted: true,
       };

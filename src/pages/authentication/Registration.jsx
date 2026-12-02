@@ -466,6 +466,8 @@ export default function Registration() {
   }, [searchParams, plans]);
 
   // Handle payment return callbacks (e.g., return from Stripe or PayPal)
+  const paymentReturnHandledRef = useRef(null);
+
   useEffect(() => {
     const isSuccess = searchParams.get("success") === "1";
     const sessionId = searchParams.get("session_id");
@@ -477,6 +479,12 @@ export default function Registration() {
       searchParams.get("billing_cycle") || searchParams.get("billing_type");
 
     if (isSuccess && (sessionId || providerParam || tokenParam)) {
+      const confirmKey = sessionId || `paypal:${planIdParam || selectedPlanId || ""}:${subscriptionIdParam || tokenParam || ""}`;
+      if (paymentReturnHandledRef.current === confirmKey) {
+        return;
+      }
+      paymentReturnHandledRef.current = confirmKey;
+
       setActivating(true);
       setStep(3);
       if (planIdParam && !Number.isNaN(Number(planIdParam))) {
@@ -513,6 +521,12 @@ export default function Registration() {
           setActivatedMode("paid");
           setActivatedTrialEndsAt(null);
           setStep(4);
+          window.dispatchEvent(new CustomEvent("autods_refresh_quota"));
+          try {
+            localStorage.setItem("autods_plan_updated_at", String(Date.now()));
+          } catch {
+            // ignore storage errors in restricted browsing modes
+          }
           toast.success("Payment confirmed! Package activated successfully.");
           setSearchParams({}, { replace: true });
         })
