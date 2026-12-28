@@ -5736,28 +5736,55 @@ export default function MarketplaceSettingsPage() {
           {renderSupplierSidebar()}
           <div className="marketplace-settings__panel card-wrapper">
             <div className="marketplace-settings__inner-tabs" role="tablist" aria-label="Supplier settings tabs">
-              {settingsInnerTabs.map((tab) => (
-                <button
-                  type="button"
-                  key={tab}
-                  className={`marketplace-settings__inner-tab ${activeInnerTab === tab ? "marketplace-settings__inner-tab--active" : ""}`}
-                  role="tab"
-                  aria-selected={activeInnerTab === tab}
-                  onClick={() => setActiveInnerTab(tab)}
-                >
-                  {tab}
-                </button>
-              ))}
+              {settingsInnerTabs.map((tab) => {
+                const isActiveTab = Boolean(activeSupplier) && activeInnerTab === tab;
+                return (
+                  <button
+                    type="button"
+                    key={tab}
+                    className={`marketplace-settings__inner-tab ${isActiveTab ? "marketplace-settings__inner-tab--active" : ""} ${!activeSupplier ? "marketplace-settings__inner-tab--disabled" : ""}`.trim()}
+                    role="tab"
+                    aria-selected={isActiveTab}
+                    aria-disabled={!activeSupplier}
+                    disabled={!activeSupplier}
+                    title={!activeSupplier ? "Import or add a supplier profile first to configure this tab." : undefined}
+                    onClick={() => {
+                      if (activeSupplier) {
+                        setActiveInnerTab(tab);
+                      }
+                    }}
+                  >
+                    {tab}
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="marketplace-settings__panel-body">{renderInnerTab()}</div>
+            <div className="marketplace-settings__panel-body">
+              {activeSupplier ? (
+                renderInnerTab()
+              ) : (
+                <div className="marketplace-settings__ebay-empty" style={{ margin: "12px 0" }}>
+                  <span className="marketplace-settings__ebay-empty-icon"><LuStore /></span>
+                  <strong>No supplier profiles yet</strong>
+                  <span>Import a product from Add Product to auto-create a supplier profile and unlock Lister, Pricing, Orders, and General settings.</span>
+                </div>
+              )}
+            </div>
 
             <div className="marketplace-settings__footer">
               <span className={`marketplace-settings__footer-copy ${saveNotice ? "marketplace-settings__footer-copy--saved" : ""}`}>
-                {saveNotice || "Changes will be applied only for the new products"}
+                {activeSupplier
+                  ? (saveNotice || "Changes will be applied only for the new products")
+                  : "Add or import a supplier profile first to configure supplier settings."}
               </span>
 
-              <button type="button" className="marketplace-settings__save-btn" onClick={saveCurrentTab}>
+              <button
+                type="button"
+                className="marketplace-settings__save-btn"
+                onClick={saveCurrentTab}
+                disabled={!activeSupplier}
+              >
                 Save
               </button>
             </div>

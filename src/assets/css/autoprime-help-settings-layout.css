@@ -559,6 +559,8 @@
 .autoprime-portal .marketplace-dashboard-page .marketplace-settings-page .marketplace-settings__supplier-item--active .marketplace-settings__supplier-main { color: var(--set-accent) !important; font-weight: 650; }
 .autoprime-portal .marketplace-dashboard-page .marketplace-settings-page .marketplace-settings__inner-tabs { display: flex !important; flex-wrap: wrap !important; gap: 10px !important; padding: 0 14px !important; min-height: 42px !important; border-bottom: 1px solid var(--set-line) !important; }
 .autoprime-portal .marketplace-dashboard-page .marketplace-settings-page .marketplace-settings__inner-tab { min-height: 40px !important; padding: 0 10px !important; color: var(--set-muted) !important; font-size: 12px !important; }
+.autoprime-portal .marketplace-dashboard-page .marketplace-settings-page .marketplace-settings__inner-tab:disabled,
+.autoprime-portal .marketplace-dashboard-page .marketplace-settings-page .marketplace-settings__inner-tab--disabled { opacity: 0.45 !important; cursor: not-allowed !important; }
 .autoprime-portal .marketplace-dashboard-page .marketplace-settings-page .marketplace-settings__inner-tab--active { color: var(--set-accent) !important; font-weight: 700 !important; }
 .autoprime-portal .marketplace-dashboard-page .marketplace-settings-page .marketplace-settings__inner-tab--active::after { background: var(--set-accent) !important; }
 .autoprime-portal .marketplace-dashboard-page .marketplace-settings-page .marketplace-settings__panel-body { min-width: 0; padding: 14px !important; overflow: visible !important; }
@@ -594,6 +596,7 @@
   font-size: 12px !important; font-weight: 650 !important; box-shadow: none !important; transform: none !important;
 }
 .autoprime-portal .marketplace-dashboard-page .marketplace-settings-page :is(.marketplace-settings__save-btn,.marketplace-settings__small-save,.marketplace-settings__ebay-btn--connect,.marketplace-settings__modal-btn--primary,.plans-settings__btn--primary,.billing-settings__btn--primary,.templates-settings__add-btn):hover:not(:disabled) { background: var(--set-deep) !important; }
+.autoprime-portal .marketplace-dashboard-page .marketplace-settings-page :is(.marketplace-settings__save-btn,.marketplace-settings__small-save):disabled { opacity: 0.5 !important; cursor: not-allowed !important; }
 .autoprime-portal .marketplace-dashboard-page .marketplace-settings-page :is(.marketplace-settings__ghost-action,.plans-settings__ghost-btn,.billing-settings__btn--ghost,.marketplace-settings__modal-btn--secondary) {
   min-height: 32px !important; padding: 6px 10px !important; border: 1px solid var(--set-line) !important;
   border-radius: 7px !important; background: #fff !important; color: var(--set-accent) !important; font-size: 12px !important; box-shadow: none !important;
