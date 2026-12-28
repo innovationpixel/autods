@@ -645,11 +645,50 @@ function SettingsInput({ type = "text", value, onChange, placeholder = "" }) {
   );
 }
 
-function SettingsSwitch({ checked, onChange, children, compact = false }) {
+function coerceBoolFlag(value) {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return value !== 0;
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+    return normalized === "true" || normalized === "1" || normalized === "yes" || normalized === "on";
+  }
+  return false;
+}
+
+function mergeOrdersMessages(remoteMessages, fallbackMessages) {
+  if (!Array.isArray(remoteMessages) || remoteMessages.length === 0) {
+    return fallbackMessages;
+  }
+
+  const normalized = remoteMessages.map((msg) => ({
+    ...msg,
+    enabled: coerceBoolFlag(msg?.enabled),
+  }));
+  const seen = new Set(normalized.map((msg) => msg.id));
+
+  for (const baseMsg of fallbackMessages) {
+    if (!seen.has(baseMsg.id)) {
+      normalized.push(baseMsg);
+    }
+  }
+
+  return normalized;
+}
+
+function SettingsSwitch({ checked, onChange, children, compact = false, disabled = false }) {
+  const isChecked = coerceBoolFlag(checked);
   return (
-    <label className={`marketplace-settings__switch-row ${compact ? "marketplace-settings__switch-row--compact" : ""}`}>
-      <span className={`marketplace-settings__switch ${checked ? "marketplace-settings__switch--checked" : ""}`}>
-        <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+    <label
+      className={`marketplace-settings__switch-row ${compact ? "marketplace-settings__switch-row--compact" : ""}`}
+      style={disabled ? { opacity: 0.6, cursor: "not-allowed" } : undefined}
+    >
+      <span className={`marketplace-settings__switch ${isChecked ? "marketplace-settings__switch--checked" : ""}`}>
+        <input
+          type="checkbox"
+          checked={isChecked}
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.checked)}
+        />
         <span className="marketplace-settings__switch-track">
           <span className="marketplace-settings__switch-thumb" />
         </span>
@@ -777,6 +816,7 @@ export default function MarketplaceSettingsPage() {
   const [editAllItemSpecifics, setEditAllItemSpecifics] = useState(false);
   const [editingMessageId, setEditingMessageId] = useState("");
   const [messageDraft, setMessageDraft] = useState("");
+  const [togglingMessageId, setTogglingMessageId] = useState("");
   const [saveNotice, setSaveNotice] = useState("");
   const [connectEbayModalOpen, setConnectEbayModalOpen] = useState(false);
   const [ebaySiteId, setEbaySiteId] = useState("EBAY_US");
@@ -998,9 +1038,10 @@ export default function MarketplaceSettingsPage() {
                   maximumLoss: String(
                     remote.orders.maximum_loss ?? supplier.settings.orders.maximumLoss,
                   ),
-                  messages: Array.isArray(remote.orders.messages) && remote.orders.messages.length > 0
-                    ? remote.orders.messages
-                    : supplier.settings.orders.messages,
+                  messages: mergeOrdersMessages(
+                    remote.orders.messages,
+                    supplier.settings.orders.messages,
+                  ),
                 },
               },
             })),
@@ -1742,7 +1783,31 @@ export default function MarketplaceSettingsPage() {
   );
 
   const activeSupplier = suppliers.find((supplier) => supplier.id === activeSupplierId) || suppliers[0];
-  const currentSettings = activeSupplier?.settings || createInitialSupplierSettings();
+  const currentSettings = useMemo(() => {
+    const base = activeSupplier?.settings || createInitialSupplierSettings();
+    const remoteOrders = accountSettings?.orders;
+    if (!remoteOrders) {
+      return base;
+    }
+
+    return {
+      ...base,
+      orders: {
+        ...base.orders,
+        autoDeliver: activeSupplier ? base.orders.autoDeliver : (remoteOrders.auto_deliver ?? base.orders.autoDeliver),
+        shippedStatus: activeSupplier ? base.orders.shippedStatus : (remoteOrders.shipped_status ?? base.orders.shippedStatus),
+        maximumPurchasePrice: activeSupplier
+          ? base.orders.maximumPurchasePrice
+          : String(remoteOrders.maximum_purchase_price ?? base.orders.maximumPurchasePrice),
+        maximumLoss: activeSupplier
+          ? base.orders.maximumLoss
+          : String(remoteOrders.maximum_loss ?? base.orders.maximumLoss),
+        messages: activeSupplier
+          ? mergeOrdersMessages(base.orders.messages, createInitialOrdersMessages())
+          : mergeOrdersMessages(remoteOrders.messages, base.orders.messages),
+      },
+    };
+  }, [activeSupplier, accountSettings]);
   const pricingSummary = buildPricingSummary(currentSettings.pricing);
   const editingMessage = currentSettings.orders.messages.find((message) => message.id === editingMessageId) || null;
 
@@ -2013,7 +2078,8 @@ export default function MarketplaceSettingsPage() {
       return;
     }
 
-    const updatedMessages = currentSettings.orders.messages.map((message) =>
+    const previousMessages = currentSettings.orders.messages;
+    const updatedMessages = previousMessages.map((message) =>
       message.id === editingMessageId
         ? {
             ...message,
@@ -2022,20 +2088,36 @@ export default function MarketplaceSettingsPage() {
         : message,
     );
 
-    updateActiveSupplierSettings((settings) => ({
-      ...settings,
+    setSuppliers((currentSuppliers) =>
+      currentSuppliers.map((supplier) => ({
+        ...supplier,
+        settings: {
+          ...supplier.settings,
+          orders: {
+            ...supplier.settings.orders,
+            messages: updatedMessages,
+          },
+        },
+      })),
+    );
+    setAccountSettings((prev) => ({
+      ...(prev ?? {}),
       orders: {
-        ...settings.orders,
+        ...(prev?.orders ?? {}),
+        auto_deliver: currentSettings.orders.autoDeliver,
+        shipped_status: currentSettings.orders.shippedStatus,
+        maximum_purchase_price: currentSettings.orders.maximumPurchasePrice,
+        maximum_loss: currentSettings.orders.maximumLoss,
         messages: updatedMessages,
       },
     }));
 
-    const target = currentSettings.orders.messages.find((m) => m.id === editingMessageId);
+    const target = previousMessages.find((m) => m.id === editingMessageId);
     setEditingMessageId("");
     setMessageDraft("");
 
     try {
-      await updateAccountSettings({
+      const res = await updateAccountSettings({
         orders: {
           auto_deliver: currentSettings.orders.autoDeliver,
           shipped_status: currentSettings.orders.shippedStatus,
@@ -2044,34 +2126,79 @@ export default function MarketplaceSettingsPage() {
           messages: updatedMessages,
         },
       });
+      if (res.data?.settings) {
+        setAccountSettings(res.data.settings);
+      }
       toast.success(`"${target?.title || "Automatic message"}" template saved.`);
-    } catch {
-      // Local state is preserved
+    } catch (err) {
+      setSuppliers((currentSuppliers) =>
+        currentSuppliers.map((supplier) => ({
+          ...supplier,
+          settings: {
+            ...supplier.settings,
+            orders: {
+              ...supplier.settings.orders,
+              messages: previousMessages,
+            },
+          },
+        })),
+      );
+      setAccountSettings((prev) => ({
+        ...(prev ?? {}),
+        orders: {
+          ...(prev?.orders ?? {}),
+          messages: previousMessages,
+        },
+      }));
+      toast.error(err.response?.data?.error ?? err.response?.data?.message ?? "Failed to save message template.");
     }
   };
 
   const toggleMessageEnabled = async (messageId, value) => {
-    const updatedMessages = currentSettings.orders.messages.map((message) =>
+    if (togglingMessageId) {
+      return;
+    }
+
+    const nextEnabled = Boolean(value);
+    const previousMessages = currentSettings.orders.messages;
+    const updatedMessages = previousMessages.map((message) =>
       message.id === messageId
         ? {
             ...message,
-            enabled: value,
+            enabled: nextEnabled,
           }
         : message,
     );
 
-    updateActiveSupplierSettings((settings) => ({
-      ...settings,
+    setSuppliers((currentSuppliers) =>
+      currentSuppliers.map((supplier) => ({
+        ...supplier,
+        settings: {
+          ...supplier.settings,
+          orders: {
+            ...supplier.settings.orders,
+            messages: updatedMessages,
+          },
+        },
+      })),
+    );
+    setAccountSettings((prev) => ({
+      ...(prev ?? {}),
       orders: {
-        ...settings.orders,
+        ...(prev?.orders ?? {}),
+        auto_deliver: currentSettings.orders.autoDeliver,
+        shipped_status: currentSettings.orders.shippedStatus,
+        maximum_purchase_price: currentSettings.orders.maximumPurchasePrice,
+        maximum_loss: currentSettings.orders.maximumLoss,
         messages: updatedMessages,
       },
     }));
 
-    const target = currentSettings.orders.messages.find((m) => m.id === messageId);
+    const target = previousMessages.find((m) => m.id === messageId);
+    setTogglingMessageId(messageId);
 
     try {
-      await updateAccountSettings({
+      const res = await updateAccountSettings({
         orders: {
           auto_deliver: currentSettings.orders.autoDeliver,
           shipped_status: currentSettings.orders.shippedStatus,
@@ -2080,9 +2207,33 @@ export default function MarketplaceSettingsPage() {
           messages: updatedMessages,
         },
       });
-      toast.success(`"${target?.title || "Automatic message"}" ${value ? "enabled" : "disabled"}.`);
-    } catch {
-      // Local state is preserved
+      if (res.data?.settings) {
+        setAccountSettings(res.data.settings);
+      }
+      toast.success(`"${target?.title || "Automatic message"}" ${nextEnabled ? "enabled" : "disabled"}.`);
+    } catch (err) {
+      setSuppliers((currentSuppliers) =>
+        currentSuppliers.map((supplier) => ({
+          ...supplier,
+          settings: {
+            ...supplier.settings,
+            orders: {
+              ...supplier.settings.orders,
+              messages: previousMessages,
+            },
+          },
+        })),
+      );
+      setAccountSettings((prev) => ({
+        ...(prev ?? {}),
+        orders: {
+          ...(prev?.orders ?? {}),
+          messages: previousMessages,
+        },
+      }));
+      toast.error(err.response?.data?.error ?? err.response?.data?.message ?? "Failed to update automatic message setting.");
+    } finally {
+      setTogglingMessageId("");
     }
   };
 
@@ -2815,6 +2966,7 @@ export default function MarketplaceSettingsPage() {
               <SettingsSwitch
                 checked={message.enabled}
                 compact
+                disabled={togglingMessageId === message.id}
                 onChange={(value) => toggleMessageEnabled(message.id, value)}
               />
             </div>

@@ -13,7 +13,7 @@ export const ORDER_SORT_OPTIONS = [
   { id: "profit", label: "Profit" },
 ];
 
-export const DEFAULT_DATE_PRESET = "30days";
+export const DEFAULT_DATE_PRESET = "all";
 
 export function formatDateInput(date) {
   const year = date.getFullYear();

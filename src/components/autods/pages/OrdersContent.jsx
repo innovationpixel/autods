@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "../../../utils/toast";
 import {
   dispatchNewOrdersCount,
-  getOrders,
+  getAllOrders,
   markOrdersSeen,
   pushOrderTracking,
   syncAliExpressOrders,
@@ -506,7 +506,6 @@ function OrdersContent({
         order_id: orderIdFilter.trim() || undefined,
         hide_canceled: showOnlyActive ? 1 : 0,
         sort: sortDirection,
-        limit: 100,
         archived: showArchived ? 1 : 0,
       };
 
@@ -518,7 +517,7 @@ function OrdersContent({
         params.to_date = toDate;
       }
 
-      const res = await getOrders(params);
+      const res = await getAllOrders(params);
       const rows = (res.data?.data ?? []).map((o) => mapApiOrder(o, activeCurrencySymbol));
       setOrders(rows);
     } catch (err) {

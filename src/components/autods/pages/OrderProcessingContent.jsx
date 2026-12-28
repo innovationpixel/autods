@@ -26,7 +26,7 @@ import { toast } from "../../../utils/toast";
 import { getApiErrorMessage } from "../../../utils/apiErrors";
 import {
   acceptRecommendedAddress,
-  getOrders,
+  getAllOrders,
   getOrderCheckoutQuote,
   placeAliExpressOrder,
   pushOrderTracking,
@@ -371,11 +371,11 @@ function OrderProcessingContent({ selectedConnectionId = undefined, activeCurren
   const loadOrders = async (preserveSelected = false) => {
     setLoading(true);
     try {
-      const params = { processing_status: activeTab, sort: "desc", limit: 200 };
+      const params = { processing_status: activeTab, sort: "desc" };
       if (selectedConnectionId) {
         params.connection_id = selectedConnectionId;
       }
-      const res = await getOrders(params);
+      const res = await getAllOrders(params);
       const mapped = (res.data?.data ?? []).map((o) => mapProcessingOrder(o, activeCurrencySymbol));
       setOrders(mapped);
       if (!preserveSelected) {

@@ -21,6 +21,49 @@ export function dispatchNewOrdersCount(count) {
 export const getOrders = (params = {}) =>
     axiosInstance.get('/orders', { params });
 
+export async function getAllOrders(params = {}, maxPages = 20) {
+    const perPage = Math.min(500, Math.max(50, Number(params.limit) || 500));
+    const firstRes = await getOrders({ ...params, page: 1, limit: perPage });
+    const firstData = Array.isArray(firstRes.data?.data) ? firstRes.data.data : [];
+    const lastPage = Math.min(
+        Math.max(1, Number(firstRes.data?.last_page ?? 1)),
+        maxPages,
+    );
+
+    if (lastPage <= 1) {
+        return {
+            ...firstRes,
+            data: {
+                ...(firstRes.data ?? {}),
+                data: firstData,
+            },
+        };
+    }
+
+    const pageNumbers = [];
+    for (let p = 2; p <= lastPage; p += 1) {
+        pageNumbers.push(p);
+    }
+
+    const remainingResponses = await Promise.all(
+        pageNumbers.map((page) => getOrders({ ...params, page, limit: perPage })),
+    );
+    const mergedData = [...firstData];
+    for (const res of remainingResponses) {
+        if (Array.isArray(res.data?.data)) {
+            mergedData.push(...res.data.data);
+        }
+    }
+
+    return {
+        ...firstRes,
+        data: {
+            ...(firstRes.data ?? {}),
+            data: mergedData,
+        },
+    };
+}
+
 export const getNewOrdersCount = () =>
     axiosInstance.get('/orders/new-count');
 

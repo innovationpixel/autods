@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "../../../utils/toast";
-import { getOrders, getOrdersGoogleSheetStatus, inviteOrdersGoogleSheetMembers, pushOrderTracking, syncOrderCalculations, syncOrdersGoogleSheet, updateOrderCost, updateOrderFulfillment, updateOrderSource, updateOrderTracking } from "../../../services/OrderService";
+import { getAllOrders, getOrdersGoogleSheetStatus, inviteOrdersGoogleSheetMembers, pushOrderTracking, syncOrderCalculations, syncOrdersGoogleSheet, updateOrderCost, updateOrderFulfillment, updateOrderSource, updateOrderTracking } from "../../../services/OrderService";
 import {
   LuBadgeCheck,
   LuChartLine,
@@ -245,7 +245,6 @@ function CalculationsContent({
         buyer: buyerFilter,
         hide_canceled: showOnlyActive ? 1 : 0,
         sort: sortDirection,
-        limit: 100,
       };
 
       if (fromDate) {
@@ -260,7 +259,7 @@ function CalculationsContent({
         params.connection_id = selectedConnectionId;
       }
 
-      const res = await getOrders(params);
+      const res = await getAllOrders(params);
       setOrders(res.data?.data ?? []);
     } catch (err) {
       toast.error(getApiErrorMessage(err, "Failed to load orders."));
