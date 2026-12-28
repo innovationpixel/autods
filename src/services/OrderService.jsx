@@ -30,6 +30,9 @@ export const markOrdersSeen = () =>
 export const syncOrders = () =>
     axiosInstance.post('/orders/sync');
 
+export const syncOrderCalculations = (payload = {}) =>
+    axiosInstance.post('/orders/sync-calculations', payload);
+
 export const syncAliExpressOrders = () =>
     axiosInstance.post('/orders/sync-aliexpress');
 

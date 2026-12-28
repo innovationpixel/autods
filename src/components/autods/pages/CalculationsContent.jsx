@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "../../../utils/toast";
-import { getOrders, getOrdersGoogleSheetStatus, inviteOrdersGoogleSheetMembers, pushOrderTracking, syncOrdersGoogleSheet, updateOrderCost, updateOrderFulfillment, updateOrderSource, updateOrderTracking } from "../../../services/OrderService";
+import { getOrders, getOrdersGoogleSheetStatus, inviteOrdersGoogleSheetMembers, pushOrderTracking, syncOrderCalculations, syncOrdersGoogleSheet, updateOrderCost, updateOrderFulfillment, updateOrderSource, updateOrderTracking } from "../../../services/OrderService";
 import {
   LuBadgeCheck,
   LuChartLine,
@@ -159,6 +159,7 @@ function CalculationsContent({
   const [pageSize, setPageSize] = useState(20);
   const [orders, setOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
+  const [syncingCalculations, setSyncingCalculations] = useState(false);
   const [sheetSyncing, setSheetSyncing] = useState(false);
   const [sheetInviting, setSheetInviting] = useState(false);
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
@@ -273,6 +274,21 @@ function CalculationsContent({
     loadOrders();
   }, [statusFilter, buyerFilter, fromDate, toDate, showOnlyActive, sortDirection, selectedConnectionId]);
 
+  const handleSyncFromEbay = async () => {
+    setSyncingCalculations(true);
+    try {
+      const payload = selectedConnectionId ? { connection_id: selectedConnectionId } : {};
+      const res = await syncOrderCalculations(payload);
+      toast.success(res.data?.message ?? "Calculations synced from eBay.");
+      await loadOrders();
+      await loadSheetStatus();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Failed to sync calculations from eBay."));
+    } finally {
+      setSyncingCalculations(false);
+    }
+  };
+
   const handleOpenSheet = () => {
     if (!sheetStatus.spreadsheet_url) {
       toast.warn("Your Google Sheet is not ready yet. Click Sync to Sheet first.");
@@ -344,11 +360,13 @@ function CalculationsContent({
       if (field === "cost") {
         const cost = isEmpty ? null : Number(parsed.toFixed(2));
         const res = await updateOrderCost(id, { cost });
-        const updatedBuyPrice = res.data?.order?.buy_price ?? cost;
+        const updatedOrder = res.data?.order ?? {};
 
         setOrders((current) =>
           current.map((order) =>
-            String(order.id) === id ? { ...order, buy_price: updatedBuyPrice, profit: null } : order,
+            String(order.id) === id
+              ? { ...order, ...updatedOrder, buy_price: updatedOrder.buy_price ?? cost }
+              : order,
           ),
         );
       } else {
@@ -362,9 +380,9 @@ function CalculationsContent({
             String(order.id) === id
               ? {
                   ...order,
+                  ...updatedOrder,
                   prep_cost: field === "prep" ? updatedOrder.prep_cost ?? amount : order.prep_cost,
                   shipping_cost: field === "shipping" ? updatedOrder.shipping_cost ?? amount : order.shipping_cost,
-                  profit: null,
                 }
               : order,
           ),
@@ -705,13 +723,6 @@ function CalculationsContent({
           onRemove: () => setOrderIdFilter(""),
         }
       : null,
-    storeFilter !== "All Stores"
-      ? {
-          key: "store",
-          label: storeFilter,
-          onRemove: () => setStoreFilter("All Stores"),
-        }
-      : null,
   ].filter(Boolean);
 
   const clearCalculationFilters = () => {
@@ -732,8 +743,7 @@ function CalculationsContent({
     !showOnlyActive ||
     statusFilter !== defaultFilters.statusFilter ||
     buyerFilter.trim() !== "" ||
-    orderIdFilter.trim() !== "" ||
-    storeFilter !== defaultFilters.storeFilter;
+    orderIdFilter.trim() !== "";
 
   const scrollTable = (direction) => {
     const element = tableScrollRef.current;
@@ -1167,6 +1177,15 @@ function CalculationsContent({
               </button>
             ) : null}
           </label>
+          <button
+            type="button"
+            className="dashboard-secondary-btn dashboard-secondary-btn--orders"
+            onClick={handleSyncFromEbay}
+            disabled={syncingCalculations || ordersLoading}
+          >
+            {syncingCalculations ? <LuLoader className="spin-icon" /> : <LuRefreshCcw />}
+            <span>{syncingCalculations ? "Syncing from eBay…" : "Sync from eBay"}</span>
+          </button>
           <button type="button" className="orders-icon-btn" onClick={loadOrders} aria-label="Refresh calculations grid">
             <LuRefreshCcw className={ordersLoading ? "spin-icon" : ""} />
           </button>

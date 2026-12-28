@@ -960,9 +960,37 @@ export function mapApiOrderToCalculationRow(order, fallbackCurrency = "$") {
     ? sourceVariation.map((entry) => [entry.name, entry.value].filter(Boolean).join(": ")).join(", ")
     : "";
 
-  // 1. Tax extraction directly from eBay fulfillment data
-  let tax = Number(order.tax_amount ?? pricing.tax?.value ?? raw.totalTaxAmount?.value ?? 0);
-  if (!tax || tax <= 0) {
+  const hasBackendCalc = Boolean(order.calculations && typeof order.calculations === "object");
+
+  let tax = 0;
+  let sellPrice = 0;
+  let earn = 0;
+  let afterTaxEbay = 0;
+  let cost = 0;
+  let shipping = 0;
+  let prep = 0;
+  let profit = 0;
+  let roi = 0;
+  let qty = 1;
+
+  if (hasBackendCalc) {
+    const calc = order.calculations;
+    sellPrice = Number(Number(calc.sell_price ?? order.sell_price ?? 0).toFixed(2));
+    cost = Number(Number(calc.cost ?? order.buy_price ?? 0).toFixed(2));
+    tax = Number(Number(calc.tax ?? order.tax_amount ?? 0).toFixed(2));
+    afterTaxEbay = Number(Number(calc.after_tax_ebay ?? Math.max(0, sellPrice)).toFixed(2));
+    prep = Number(Number(calc.prep ?? order.prep_cost ?? 0).toFixed(2));
+    shipping = Number(Number(calc.shipping ?? order.shipping_cost ?? 0).toFixed(2));
+    earn = Number(Number(calc.earn ?? sellPrice + tax).toFixed(2));
+    profit = Number(Number(calc.profit ?? afterTaxEbay - cost - shipping - prep).toFixed(2));
+    roi = Number(Number(calc.roi ?? (cost > 0 ? (profit / cost) * 100 : 0)).toFixed(1));
+    qty = Math.max(1, Number(calc.qty ?? 1));
+  } else {
+    const hasEbayBreakdown = Boolean(
+      (raw.pricingSummary && typeof raw.pricingSummary === "object") ||
+      (Array.isArray(raw.lineItems) && raw.lineItems.length > 0)
+    );
+
     const lineItemsTax = lineItems.reduce((sum, item) => {
       let itemTax = 0;
       if (Array.isArray(item.ebayCollectAndRemitTaxes)) {
@@ -979,63 +1007,72 @@ export function mapApiOrderToCalculationRow(order, fallbackCurrency = "$") {
       }
       return sum + itemTax;
     }, 0);
-    if (lineItemsTax > 0) {
+
+    const priceSubtotal = pricing.priceSubtotal?.value != null ? Number(pricing.priceSubtotal.value) : null;
+    const priceDiscount = Math.abs(Number(pricing.priceDiscount?.value ?? 0));
+    const buyerTotal = pricing.total?.value != null ? Number(pricing.total.value) : 0;
+    const deliveryRaw = Number(
+      pricing.deliveryCost?.value ??
+      delivery.shippingCost?.value ??
+      delivery.amount?.value ??
+      0
+    );
+    const buyerDelivery = Math.max(0, deliveryRaw - Math.abs(Number(pricing.deliveryDiscount?.value ?? 0)));
+    const feeComponent = pricing.fee?.value != null ? Number(pricing.fee.value) : 0;
+    const adjustment = pricing.adjustment?.value != null ? Number(pricing.adjustment.value) : 0;
+
+    if (pricing.tax?.value != null && Number(pricing.tax.value) > 0) {
+      tax = Number(Number(pricing.tax.value).toFixed(2));
+    } else if (raw.totalTaxAmount?.value != null && Number(raw.totalTaxAmount.value) > 0) {
+      tax = Number(Number(raw.totalTaxAmount.value).toFixed(2));
+    } else if (lineItemsTax > 0) {
       tax = Number(lineItemsTax.toFixed(2));
+    } else if (raw.finances?.tax_amount != null && Number(raw.finances.tax_amount) > 0) {
+      tax = Number(Number(raw.finances.tax_amount).toFixed(2));
+    } else if (buyerTotal > 0 && priceSubtotal != null) {
+      const inferredTax = Number(
+        (buyerTotal - ((priceSubtotal - priceDiscount) + buyerDelivery + feeComponent + adjustment)).toFixed(2)
+      );
+      tax = inferredTax > 0 ? inferredTax : Number(order.tax_amount ?? pricing.tax?.value ?? 0);
+    } else {
+      tax = Number(Number(order.tax_amount ?? pricing.tax?.value ?? 0).toFixed(2));
     }
+
+    // eBay Fulfillment API lineItemCost.value is already the extended amount for quantity units.
+    const lineItemsCostSum = lineItems.reduce(
+      (sum, item) => sum + Number(item.lineItemCost?.value ?? 0),
+      0
+    );
+
+    if (hasEbayBreakdown) {
+      sellPrice = priceSubtotal != null && priceSubtotal > 0
+        ? Number(Math.max(0, priceSubtotal - priceDiscount).toFixed(2))
+        : lineItemsCostSum > 0
+        ? Number(Math.max(0, lineItemsCostSum - priceDiscount).toFixed(2))
+        : buyerTotal > 0
+        ? Number(Math.max(0, buyerTotal - tax - buyerDelivery).toFixed(2))
+        : Number(Number(order.sell_price ?? 0).toFixed(2));
+
+      earn = buyerTotal > 0
+        ? Number(buyerTotal.toFixed(2))
+        : Number((sellPrice + buyerDelivery + tax).toFixed(2));
+      afterTaxEbay = Number(Math.max(0, earn - tax).toFixed(2));
+    } else {
+      sellPrice = Number(Number(order.sell_price ?? 0).toFixed(2));
+      earn = Number((sellPrice + tax).toFixed(2));
+      afterTaxEbay = Number(Math.max(0, sellPrice).toFixed(2));
+    }
+
+    cost = order.buy_price != null ? Number(Number(order.buy_price).toFixed(2)) : 0;
+    shipping = order.shipping_cost != null ? Number(Number(order.shipping_cost).toFixed(2)) : 0;
+    prep = Number(Number(order.prep_cost ?? 0).toFixed(2));
+    profit = Number((afterTaxEbay - cost - shipping - prep).toFixed(2));
+    roi = cost > 0 ? Number(((profit / cost) * 100).toFixed(1)) : 0;
+    qty = Math.max(
+      lineItems.reduce((sum, item) => sum + Number(item.quantity ?? 1), 0),
+      1,
+    );
   }
-
-  const buyerTotal = Number(pricing.total?.value ?? order.sell_price ?? 0);
-  const rawSubtotal = Number(pricing.priceSubtotal?.value ?? 0);
-  const buyerDelivery = Number(
-    pricing.deliveryCost?.value ??
-    delivery.shippingCost?.value ??
-    delivery.amount?.value ??
-    0
-  );
-
-  if ((!tax || tax <= 0) && buyerTotal > 0 && rawSubtotal > 0 && buyerTotal > (rawSubtotal + buyerDelivery)) {
-    tax = Number((buyerTotal - rawSubtotal - buyerDelivery).toFixed(2));
-  }
-
-  // 2. Selling Price directly from eBay (subtotal of listed item prices)
-  const lineItemsCostSum = lineItems.reduce((sum, item) => {
-    const unitPrice = Number(item.lineItemCost?.value ?? 0);
-    const itemQty = Number(item.quantity ?? 1);
-    return sum + unitPrice * itemQty;
-  }, 0);
-
-  const sellPrice = rawSubtotal > 0
-    ? Number(rawSubtotal.toFixed(2))
-    : lineItemsCostSum > 0
-    ? Number(lineItemsCostSum.toFixed(2))
-    : buyerTotal > 0 && tax > 0
-    ? Number(Math.max(0, buyerTotal - tax - buyerDelivery).toFixed(2))
-    : buyerTotal > 0
-    ? buyerTotal
-    : 0;
-
-  // 3. Earn = Gross total from buyer
-  const earn = buyerTotal > 0 ? buyerTotal : Number((sellPrice + buyerDelivery + tax).toFixed(2));
-
-  // 4. After Tax eBay (Net revenue received from eBay after sales tax is deducted by eBay)
-  // On eBay: Net payout = Total Buyer Paid - Sales Tax (which equals sellPrice + buyerDelivery)
-  const afterTaxEbay = Number(Math.max(0, earn - tax).toFixed(2));
-
-  // 5. Costs: AliExpress / supplier buy cost, supplier shipping, handling prep
-  const cost = order.buy_price != null ? Number(order.buy_price) : 0;
-  const shipping =
-    order.shipping_cost != null
-      ? Number(order.shipping_cost)
-      : 0;
-  const prep = Number(order.prep_cost ?? 0);
-
-  // 6. Net Profit = After Tax eBay - Cost - Shipping - Prep
-  const profit = Number((afterTaxEbay - cost - shipping - prep).toFixed(2));
-  const roi = cost > 0 ? Number(((profit / cost) * 100).toFixed(1)) : 0;
-  const qty = Math.max(
-    lineItems.reduce((sum, item) => sum + Number(item.quantity ?? 1), 0),
-    1,
-  );
   const itemSellUrl = buildEbayListingProductUrl(
     {
       ...order,
